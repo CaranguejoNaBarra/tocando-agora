@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1c1420">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Tocando">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;700;800&display=swap">
-<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png">
 <style>
 @property --cor{syntax:'<color>';inherits:true;initial-value:#fff}
 :root{--mola:cubic-bezier(.3,1.5,.5,1);--out:cubic-bezier(.2,.9,.25,1)}
@@ -125,13 +125,14 @@ const mm=s=>{s=Math.max(0,s|0);return(s/60|0)+':'+String(s%60).padStart(2,'0')};
 let pediuFim=null;const BR0=$('barra');const tique=()=>{if(at){const d=at.d,s=Math.min(pos(),d||1e9);$('prog').hidden=!d;if(d){$('barra').firstChild.style.transform=`scaleX(${s/d})`;BR0.setAttribute('aria-valuenow',Math.round(s/d*100));BR0.setAttribute('aria-valuetext',mm(s));$('t0').textContent=mm(s);if(B.classList.contains('fita')){const c=$('capa').querySelectorAll('.disco:last-of-type .t');if(c[0]){c[0].style.r=72-s/d*34;c[1].style.r=38+s/d*34}}$('t1').textContent=mm(d);if(s>=d&&tocando&&!seg){if(rep==2){base=0;marca=performance.now();if(vivo&&pediuFim!=at){pediuFim=at;setTimeout(busca,900)}}else if(!vivo)vai(1);else if(pediuFim!=at){pediuFim=at;adianta(1);setTimeout(busca,600)}}}}};setInterval(tique,250);
 const vai=n=>{if(vivo){n=n<0?-1:1;dirp=n;const ja=adianta(n);manda('POST',n<0?'/previous':'/next');return ja}idx=n==1&&alea?(idx+1+(Math.random()*3|0))%4:(idx+n+4)%4;salvar('faixa',idx);base=0;marca=performance.now();mostra(DEMO[idx],n<0?-1:1);tique()};
 $('ant').onclick=()=>vai(-1);$('prox').onclick=()=>vai(1);$('play').onclick=()=>{estado(!tocando);if(vivo)aguarda({toca:tocando}),manda('PUT',tocando?'/play':'/pause')};
-// gestos na capa: lado troca, cima abre a letra, toque vira disco, dois toques curtem, girar o disco muda o tempo
-const TIPOS=['vinil','cd','fita'];let tipo=TIPOS.includes(ler('tipo'))?ler('tipo'):'vinil';
+// gestos na capa: lado troca, cima abre a letra, toque troca o visual, dois toques curtem, girar o disco muda o tempo
+const TIPOS=['vinil','cd','fita'];
 const discoAt=()=>[...$('capa').querySelectorAll('.disco')].at(-1),girando=()=>B.classList.contains('roda');
 const angulo=g=>{const t=new DOMMatrix(getComputedStyle(g).transform);return(Math.atan2(t.b,t.a)*180/Math.PI+360)%360};
-const visual=v=>{const g=discoAt()?.firstChild,a=g?angulo(g):0,vai=v=='vinil'||v=='cd';g?.getAnimations().forEach(x=>x.id=='volta'&&x.cancel());TIPOS.forEach(t=>B.classList.toggle(t,t==v));B.classList.toggle('roda',vai);if(v)salvar('tipo',tipo=v);
- if(g){g.style.animationDelay=vai?-a/360*7+'s':'';if(!vai&&a>.5)an(g,{transform:[`rotate(${a}deg)`,`rotate(${a>180?360:0}deg)`]},{duration:750,easing:'cubic-bezier(.3,1.2,.4,1)'}).id='volta'}tique()};
-const viraDisco=()=>visual(TIPOS.some(t=>B.classList.contains(t))?null:tipo);
+const visual=v=>{const g=discoAt()?.firstChild,a=g?angulo(g):0,vai=v=='vinil'||v=='cd',ja=girando();g?.getAnimations().forEach(x=>x.id=='volta'&&x.cancel());TIPOS.forEach(t=>B.classList.toggle(t,t==v));B.classList.toggle('roda',vai);
+ if(g&&!(ja&&vai)){g.style.animationDelay=vai?-a/360*7+'s':'';if(!vai&&a>.5)an(g,{transform:[`rotate(${a}deg)`,`rotate(${a>180?360:0}deg)`]},{duration:750,easing:'cubic-bezier(.3,1.2,.4,1)'}).id='volta'}tique()};
+// cada toque passa para o próximo: capa, vinil, CD, fita, capa
+const viraDisco=()=>visual(TIPOS[TIPOS.findIndex(t=>B.classList.contains(t))+1]||null);
 let G0=null,toque=null;const P=$('palco');
 P.onpointerdown=e=>{if(!e.target.closest('#capa')||G0)return;const r=$('capa').getBoundingClientRect();G0={id:e.pointerId,x:e.clientX,y:e.clientY,cx:r.left+r.width/2,cy:r.top+r.height/2,e:null,dx:0,dy:0};try{P.setPointerCapture(e.pointerId)}catch{}};
 P.onpointermove=e=>{const o=G0;if(!o||e.pointerId!=o.id)return;o.dx=e.clientX-o.x;o.dy=e.clientY-o.y;const d=discoAt();if(!d)return;
