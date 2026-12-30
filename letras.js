@@ -73,18 +73,31 @@ const divide=(t,fim,x)=>{const w=x.split(/\s+/).filter(p=>/[\p{L}\p{N}]/u.test(p
 
 // as medidas dependem das fontes: espera por elas, mas não para sempre
 let pedidas=null;const fontes=()=>pedidas??=Promise.race([Promise.all([document.fonts.load('200px Anton','AÇÃO'),document.fonts.load('800 80px Figtree','ação')]).catch(()=>{}),new Promise(r=>setTimeout(r,2500))]);
-return(raiz,{pos,aoMudar})=>{
- let V=null,semente=1,fixo=-1,ligada=false,linha=-2,cena=null,palco=null,passo=0,mudo='';
+const fabrica=(raiz,{pos,aoMudar})=>{
+ let V=null,semente=1,fixo=-1,ligada=false,linha=-2,cena=null,palco=null,volta=0,saco=[],mostra=0;
  const troca=()=>{const c=cena,v=palco;cena=null;palco=null;if(v){try{c?.o.sai()}catch{}anima(v,{opacity:[1,0]},{duration:260,delay:110,easing:'ease-in'});setTimeout(()=>v.remove(),700)}};
  const cria=()=>{palco=novo('cena',raiz);return palco};
  const recado=(t,s)=>{troca();const e=novo('recado',cria());novo('',e,t);if(s)novo('peq',e,s);anima(e,{opacity:[0,1],transform:['scale(.86)','none']},{duration:600,easing:FORA});aoMudar(null)};
- const escolhe=(i,n)=>{if(fixo>=0)return fixo;const k=MOVIMENTOS.length,r=sorte(semente+i*(k>5?1:0)),o=[...Array(k).keys()];if(k<=5){const z=sorte(semente+Math.floor(i/k)*97);o.sort(()=>z()-.5);return o[i%k]}return Math.floor(r()*k)};
- let volta=0;const quadro=n=>{if(!ligada||n<volta)return;volta=n;requestAnimationFrame(quadro);if(!V)return;const p=pos()+.1;let i=-1;while(i+1<V.length&&V[i+1].t-(V[i+1].m??=MOVIMENTOS[escolhe(i+1)]).antes<=p)i++;
-  if(i!=linha){linha=i;const L=V[i];if(!L)recado(V.titulo,V.artista);else if(!L.P.length){recado('♪')}else{troca();const W=raiz.clientWidth,H=raiz.clientHeight;cria();cena={L,k:-1,fim:0,o:L.m.monta({palco,P:L.P,W,H,r:sorte(semente+i*31)})};aoMudar(L.m.nome)}}
-  if(!cena)return;const{L}=cena,q=p+L.m.antes;while(cena.k+1<L.P.length&&L.P[cena.k+1].t<=q){cena.k++;cena.o.entra(cena.k,L.P[cena.k].d)}
+ // sorteia sem repetir: só volta um movimento depois que todos os outros passaram
+ let vez=0;const escolhe=P=>{if(fixo>=0)return MOVIMENTOS[fixo];for(let q=0;q<MOVIMENTOS.length;q++){if(!saco.length){const r=sorte(semente+vez++);saco=MOVIMENTOS.map(m=>[r(),m]).sort((a,b)=>a[0]-b[0]).map(x=>x[1])}const k=saco.findIndex(m=>!(m.min>P.length));if(k>=0)return saco.splice(k,1)[0];saco=[]}return MOVIMENTOS[0]};
+ // parte a linha: palavra da biblioteca ganha a tela só para ela, o resto vai num movimento genérico
+ const parte=(L,ult)=>{const P=L.P,T=[];if(!P.length)return[{t:L.t,fim:L.fim,P}];if(fixo>=0)return[{t:P[0].t,fim:L.fim,P}];
+  const dur=k=>(P[k+1]?.t??Math.min(L.fim,P[k].t+2.5))-P[k].t;const nota=x=>Math.min(x.d,.8)+(/^(aneis|luz|nada|exclama|interroga|papel|poeira|faisca)$/.test(x.v.d)?0:.35)-(fabrica.fraca?.(P[x.k].x)?2:0);let c=P.map((p,k)=>({k,v:fabrica.palavra(p.x),d:dur(k)})).filter(x=>x.v&&x.d>=.34).sort((a,b)=>nota(b)-nota(a)||b.k-a.k),us=[];
+  for(const x of c)if(us.length<Math.max(1,Math.round(P.length/4.5))&&us.every(u=>Math.abs(u.k-x.k)>2))us.push(x);us.sort((a,b)=>a.k-b.k);
+  let i=0;for(const u of us){let j=u.k;while(j>i&&u.k-j<3&&LIGA.has(P[j-1].x.toLowerCase()))j--;if(j-i==1&&u.k-j<3)j=i;if(j>i)T.push({P:P.slice(i,j)});T.push({P:P.slice(j,u.k+1),v:u.v});i=u.k+1}if(i<P.length)T.push({P:P.slice(i)});
+  T.forEach((t,k)=>{t.t=t.P[0].t;t.fim=T[k+1]?.P[0].t??L.fim});return T};
+ let linhas=null;const prepara=()=>{saco=[];vez=0;V=linhas&&linhas.flatMap(l=>parte(l));linha=-2};
+ const mov=t=>t.m??=t.v?fabrica.cenaPalavra(t.v):t.P.length?escolhe(t.P):{antes:0};
+ const quadro=n=>{if(!ligada||n<volta)return;volta=n;requestAnimationFrame(quadro);if(!V)return;const p=mostra?(performance.now()-mostra)/1000:pos()+.1;let i=linha>=0&&V[linha]&&V[linha].t-1<=p?linha:-1;while(i+1<V.length&&V[i+1].t-mov(V[i+1]).antes<=p)i++;
+  if(i!=linha){linha=i;const L=V[i];if(!L)recado(V.titulo||linhas.titulo,linhas.artista);else if(!L.P.length)recado('♪');else{troca();const W=raiz.clientWidth,H=raiz.clientHeight,m=mov(L);cria();cena={L,m,k:-1,fim:0,o:m.monta({palco,P:L.P,W,H,r:sorte(semente+i*31)})};aoMudar(L.v?'“'+L.P.at(-1).x.replace(/[^\p{L}\p{N}-]/gu,'').toLowerCase()+'”':MOVIMENTOS.indexOf(m)+1+' · '+m.nome)}}
+  if(!cena)return;const{L,m}=cena,q=p+m.antes;while(cena.k+1<L.P.length&&L.P[cena.k+1].t<=q){cena.k++;cena.o.entra(cena.k,L.P[cena.k].d)}
   const u=L.P.at(-1);if(!cena.fim&&cena.k==L.P.length-1&&p>u.t+u.d+.15&&L.fim-p>.7){cena.fim=1;cena.o.fim?.()}};
+ let guard=null;
  return{nomes:MOVIMENTOS.map(m=>m.nome),
-  letra(v,m,dur){V=v&&v.map(([t,x],i)=>({t,fim:v[i+1]?.[0]??dur??t+6,P:divide(t,v[i+1]?.[0]??Math.min(dur||t+6,t+8),x||'')}));if(V){V.titulo=m.t;V.artista=m.a;semente=[...m.t+m.a].reduce((a,c)=>a*31+c.codePointAt(0)|0,7)}linha=-2},
-  aviso(t){V=null;linha=-2;recado(t)},usa(n){fixo=n;V?.forEach(l=>l.m=undefined);linha=-2},
-  liga(v){if(v==ligada)return;ligada=v;linha=-2;if(v){fontes().then(()=>{linha=-2;requestAnimationFrame(quadro)})}else{cena=palco=null;raiz.replaceChildren()}},refaz(){linha=-2}}};
-})();
+  letra(v,m,dur){linhas=v&&v.map(([t,x],i)=>({t,fim:v[i+1]?.[0]??dur??t+6,P:divide(t,v[i+1]?.[0]??Math.min(dur||t+6,t+8),x||'')}));if(linhas){linhas.titulo=m.t;linhas.artista=m.a;semente=[...m.t+m.a].reduce((a,c)=>a*31+c.codePointAt(0)|0,7)}if(mostra){guard=linhas}else prepara()},
+  aviso(t){linhas=null;guard=null;if(mostra)return;V=null;linha=-2;recado(t)},
+  usa(n){if(mostra){mostra=0;linhas=guard}fixo=n;prepara();if(!linhas)recado('Nenhuma letra para animar agora.')},
+  // passa as palavras da biblioteca uma atrás da outra, sem precisar de música
+  desfile(lista,s=1.9){if(!mostra)guard=linhas;mostra=performance.now();fixo=-1;V=lista.map((x,i)=>({t:.3+i*s,fim:.3+(i+1)*s,P:[{x,t:.3+i*s,d:s*.6}],v:fabrica.palavra(x)}));linhas={titulo:'♪'};linha=-2},
+  liga(v){if(v==ligada)return;ligada=v;linha=-2;if(v){fontes().then(()=>{linha=-2;requestAnimationFrame(quadro)})}else{if(mostra){mostra=0;linhas=guard;prepara()}cena=palco=null;raiz.replaceChildren()}},refaz(){linha=-2}}};
+fabrica.kit={novo,anima,recorta,poe,junta,porGrupo,limpa,sorte,silabas,LIGA,cv,calmo,MOLA,FORA,CAI};fabrica.MOVIMENTOS=MOVIMENTOS;fabrica.palavra=()=>null;return fabrica})();
