@@ -28,13 +28,13 @@ adb shell settings put global hide_error_dialogs 1 # avisos do launcher do emula
 adb install -r baixa-x86_64.apk || exit 1
 adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 compartilha() { adb shell "am start -W -n $P/.Tela -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'Olha esse video $LINK'"; sleep 3; }
-rola() { adb shell input swipe 540 1700 540 700 300; sleep 1; }
+rola() { adb shell input swipe 540 1500 540 1300 300; sleep 1; }
 compartilha; acha titulo > /dev/null; foto 1-procurando
 for i in $(seq 40); do [ -n "$(acha 360p)" ] && break; sleep 2; done
 toca 360p; foto 2-opcoes
 espera "'/sdcard/Movies/Baixa Vídeo'" mp4; sleep 3; foto 3-video
 adb pull "/sdcard/Movies/Baixa Vídeo/teste.mp4" v.mp4; [ "$(ffprobe -v error -show_entries stream=codec_name -of csv=p=0 v.mp4 | sort | xargs)" = "aac h264" ] || erro "o video veio sem imagem ou sem som"
-rola; toca MP3
+toca aba_audio; toca MP3
 espera "'/sdcard/Music/Baixa Vídeo'" mp3; sleep 3
 toca baixados; foto 4-baixados; [ -n "$(acha teste.mp3)" ] && [ -n "$(acha teste.mp4)" ] || erro "a lista de baixados nao mostrou os arquivos"
 adb shell input keyevent 4; sleep 1
@@ -43,7 +43,7 @@ adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb shell cat /sdcard/u.xml
 # YouTube de verdade: aqui só informa, porque ele costuma recusar os servidores do GitHub
 LINK='https://www.youtube.com/watch?v=dQw4w9WgXcQ'; compartilha
 for i in $(seq 25); do acha procurando > pos; [ -s pos ] || break; sleep 3; done; sleep 4; foto 6-youtube
-[ -n "$(acha opcoes)" ] && { echo "::notice::o YouTube respondeu"; rola; foto 7-youtube; toca MP3; for i in $(seq 25); do adb shell "ls '/sdcard/Music/Baixa Vídeo'" | grep -q Rick && { echo "::notice::baixou do YouTube"; break; }; sleep 3; done; } || echo "::warning::o YouTube recusou este servidor"
+[ -n "$(acha opcoes)" ] && { echo "::notice::o YouTube respondeu"; rola; toca aba_audio; foto 7-youtube; toca MP3; for i in $(seq 25); do adb shell "ls '/sdcard/Music/Baixa Vídeo'" | grep -q Rick && { echo "::notice::baixou do YouTube"; break; }; sleep 3; done; } || echo "::warning::o YouTube recusou este servidor"
 adb logcat -d > fotos/log.txt
 grep -q "ANR in $P" fotos/log.txt && erro "o app travou"
 grep -q "FATAL EXCEPTION" fotos/log.txt && erro "o app fechou sozinho"

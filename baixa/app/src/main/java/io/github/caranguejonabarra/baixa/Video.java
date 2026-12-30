@@ -102,12 +102,15 @@ class Video {
             Opcao m = melhores.get(o.nome + o.sobre);
             if (m == null || o.nota >= m.nota) melhores.put(o.nome + o.sobre, o);
         }
+        // o mesmo VP9 às vezes vem em MP4 e em WebM; fica só o WebM
+        for (Opcao o : new ArrayList<>(melhores.values())) if (o.sobre.startsWith("MP4 (VP9)") && melhores.containsKey(o.nome + o.sobre.replace("MP4", "WebM"))) melhores.remove(o.nome + o.sobre);
         opcoes.addAll(melhores.values());
         // maior primeiro; no mesmo tamanho, primeiro o que abre em tudo
         opcoes.sort((a, b) -> a.lado != b.lado ? b.lado - a.lado : a.recomendada != b.recomendada ? (a.recomendada ? -1 : 1) : (a.nome + a.sobre).compareTo(b.nome + b.sobre));
         boolean ja = false;
         for (Opcao o : opcoes) { o.recomendada &= !ja; ja |= o.recomendada; }
         if (!ja && !opcoes.isEmpty()) opcoes.get(0).recomendada = true;
+        opcoes.sort((a, b) -> Boolean.compare(b.recomendada, a.recomendada)); // a recomendada abre a lista
 
         if (temSom) mp3(segundos * 190_000L / 8);
         for (Map.Entry<String, JSONObject> s : sons.entrySet()) {

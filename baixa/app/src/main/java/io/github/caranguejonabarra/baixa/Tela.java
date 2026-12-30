@@ -90,6 +90,7 @@ public class Tela extends Activity {
         procurado = u;
         int n = ++busca;
         fase(R.id.procurando);
+        if (!Baixa.ocupado) { Baixa.estado = null; mostra(); } // tira o aviso do download anterior
         escreve(R.id.passo, "Procurando o vídeo…");
         Context c = getApplicationContext();
         new Thread(() -> {
@@ -142,32 +143,30 @@ public class Tela extends Activity {
         escreve(R.id.autor, v.autor);
         escreve(R.id.duracao, android.text.format.DateUtils.formatElapsedTime(v.segundos));
         ve(R.id.duracao, v.segundos > 0);
+        boolean video = false, audio = false;
+        for (Video.Opcao o : v.opcoes) { video |= !o.audio; audio |= o.audio; }
+        ve(R.id.abas, video && audio);
+        findViewById(R.id.aba_video).setOnClickListener(x -> opcoes(v, false));
+        findViewById(R.id.aba_audio).setOnClickListener(x -> opcoes(v, true));
+        opcoes(v, !video);
+    }
+    private void opcoes(Video v, boolean audio) {
+        for (int id : new int[]{R.id.aba_video, R.id.aba_audio}) {
+            TextView t = findViewById(id);
+            boolean esta = (id == R.id.aba_audio) == audio;
+            t.setSelected(esta);
+            t.setBackgroundResource(esta ? R.drawable.botao : R.drawable.cartao);
+            t.setTextColor(getColor(esta ? R.color.fundo : R.color.claro));
+            t.setCompoundDrawableTintList(getColorStateList(esta ? R.color.fundo : R.color.amarelo));
+        }
         LinearLayout l = findViewById(R.id.opcoes);
         l.removeAllViews();
-        for (int parte = 0; parte < 2; parte++) {
-            boolean primeiro = true;
-            for (Video.Opcao o : v.opcoes) {
-                if (o.audio != (parte == 1)) continue;
-                if (primeiro) l.addView(secao(parte == 1 ? "Só o áudio" : "Vídeo", parte == 1 ? R.drawable.nota : R.drawable.filme));
-                primeiro = false;
-                View r = linha(l, o.nome, o.sobre, o.tamanho, true);
-                if (o.recomendada) { TextView m = r.findViewById(R.id.marca); m.setText("Recomendado"); m.setVisibility(View.VISIBLE); }
-                r.setOnClickListener(x -> baixar(v, o));
-            }
+        for (Video.Opcao o : v.opcoes) {
+            if (o.audio != audio) continue;
+            View r = linha(l, o.nome, o.sobre, o.tamanho, true);
+            if (o.recomendada) { TextView m = r.findViewById(R.id.marca); m.setText("Recomendado"); m.setVisibility(View.VISIBLE); }
+            r.setOnClickListener(x -> baixar(v, o));
         }
-    }
-    private TextView secao(String t, int icone) {
-        float d = getResources().getDisplayMetrics().density;
-        TextView v = new TextView(this);
-        v.setText(t);
-        v.setTextSize(17);
-        v.setTypeface(null, Typeface.BOLD);
-        v.setTextColor(getColor(R.color.amarelo));
-        v.setCompoundDrawablesRelativeWithIntrinsicBounds(icone, 0, 0, 0);
-        v.setCompoundDrawableTintList(getColorStateList(R.color.amarelo));
-        v.setCompoundDrawablePadding((int) (8 * d));
-        v.setPadding(0, (int) (22 * d), 0, (int) (2 * d));
-        return v;
     }
     private View linha(ViewGroup l, String nome, String sobre, long tamanho, boolean cerca) {
         View r = getLayoutInflater().inflate(R.layout.opcao, l, false);
