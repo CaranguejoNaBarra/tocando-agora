@@ -1,0 +1,59 @@
+name: Baixa Video
+on:
+  push: { paths: ['baixa/**', '.github/workflows/baixa.yml'] }
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  montar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: 8.11.1 }
+      - run: |
+          VERSAO=${{ github.run_number }} gradle -p baixa :app:assembleRelease --no-daemon
+          O=baixa/app/build/outputs/apk/release
+          cp $O/app-arm64-v8a-release.apk baixa-video.apk
+          cp $O/app-armeabi-v7a-release.apk baixa-video-32bits.apk
+          cp $O/app-x86_64-release.apk baixa-x86_64.apk
+          ls -l *.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: baixa-sem-assinatura, path: '*.apk' }
+  testar:
+    needs: montar
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: baixa-sem-assinatura }
+      - run: |
+          sudo apt-get update -q && sudo apt-get install -yq ffmpeg
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with: { api-level: 34, target: google_apis, arch: x86_64, profile: pixel_4, script: bash baixa/teste.sh }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: baixa-fotos, path: fotos }
+  publicar: # só a partir do main, com a mesma chave do Tocando agora
+    needs: testar
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    env: { GH_TOKEN: '${{ github.token }}', R: '${{ github.repository }}' }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: baixa-sem-assinatura }
+      - run: |
+          set -euo pipefail
+          id=$(gh api "repos/$R/releases?per_page=100" --jq '[.[]|select(.draft and .name=="chave-de-assinatura")][0].assets[0].id // empty')
+          [ -n "$id" ] || { echo "::error::falta o rascunho chave-de-assinatura"; exit 1; }
+          gh api -H 'Accept: application/octet-stream' "repos/$R/releases/assets/$id" > chave.jks
+          S=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner
+          for a in baixa-video.apk baixa-video-32bits.apk; do $S sign --ks chave.jks --ks-pass pass:tocando $a; done
+          # --latest=false: o Tocando agora procura as atualizações dele no lançamento "latest"
+          gh release view baixa --repo "$R" >/dev/null 2>&1 || gh release create baixa --repo "$R" --target "$GITHUB_SHA" --latest=false --title "Baixa Vídeo para Android" --notes "Baixe baixa-video.apk e abra no celular. Se disser que não é compatível, use baixa-video-32bits.apk."
+          gh release upload baixa baixa-video.apk baixa-video-32bits.apk --repo "$R" --clobber

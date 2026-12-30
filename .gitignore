@@ -1,3 +1,5 @@
 *.jks
 android/.gradle
 android/**/build
+baixa/.gradle
+baixa/**/build
