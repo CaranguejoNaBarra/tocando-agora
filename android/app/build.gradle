@@ -2,7 +2,7 @@ plugins { id 'com.android.application' }
 android {
     namespace 'io.github.caranguejonabarra.tocando'
     compileSdk 34
-    defaultConfig { minSdk 29; targetSdk 34; versionCode 7; versionName '1.6' }
+    defaultConfig { minSdk 29; targetSdk 34; versionCode((System.getenv('VERSAO') ?: '11') as int); versionName '1.' + (System.getenv('VERSAO') ?: '11') }
     buildTypes { release { signingConfig signingConfigs.debug } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }

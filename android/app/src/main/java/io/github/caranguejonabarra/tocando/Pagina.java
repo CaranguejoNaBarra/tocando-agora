@@ -131,6 +131,9 @@ final class Pagina {
         @JavascriptInterface public void acesa(boolean v) { naTela(t -> t.mantemAcesa(v)); }
         @JavascriptInterface public void cheia(boolean v) { naTela(t -> t.telaCheia(v)); }
         @JavascriptInterface public void abre(String u) { naTela(t -> t.abreFora(Uri.parse(u))); }
+        @JavascriptInterface public void procuraVersao() { Atualiza.procura(app); }
+        @JavascriptInterface public void atualiza() { naTela(Atualiza::instala); }
+        @JavascriptInterface public boolean podeInstalar() { return app.getPackageManager().canRequestPackageInstalls(); }
         @JavascriptInterface public boolean bloqueado() { return modoBloqueio; }
         /** Liga ou desliga aparecer por cima da tela de bloqueio. */
         @JavascriptInterface public void noBloqueio(boolean v) {

@@ -12,9 +12,13 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: 8.11.1 }
-      - run: gradle -p android :app:assembleRelease --no-daemon && cp android/app/build/outputs/apk/release/app-release.apk tocando-agora.apk
+      - run: |
+          set -e
+          O=android/app/build/outputs/apk/release/app-release.apk
+          VERSAO=1 gradle -p android :app:assembleRelease --no-daemon && cp $O antigo.apk # só para testar a atualização
+          VERSAO=${{ github.run_number }} gradle -p android :app:assembleRelease --no-daemon && cp $O tocando-agora.apk
       - uses: actions/upload-artifact@v4
-        with: { name: sem-assinatura, path: tocando-agora.apk }
+        with: { name: sem-assinatura, path: '*.apk' }
   assinar:
     needs: montar
     runs-on: ubuntu-latest
@@ -35,9 +39,29 @@ jobs:
           fi
           S=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner
           $S sign --ks chave.jks --ks-pass pass:tocando tocando-agora.apk
+          $S sign --ks chave.jks --ks-pass pass:tocando antigo.apk
           echo "::notice::assinatura $($S verify --print-certs tocando-agora.apk | grep -m1 SHA-256)"
       - uses: actions/upload-artifact@v4
-        with: { name: apk, path: tocando-agora.apk }
+        with: { name: apk, path: '*.apk' }
+      # fica como pré-lançamento, fora do link "latest", até passar nos testes
+      - run: gh release create "apk-${{ github.run_number }}" tocando-agora.apk --repo "$R" --target "$GITHUB_SHA" --prerelease --title "Em teste" --notes "Ainda em teste, nao instale."
+  atualizar: # instala a versão antiga e deixa o próprio app se atualizar
+    needs: assinar
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: apk }
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        env: { VERSAO: '${{ github.run_number }}' }
+        with: { api-level: 34, target: google_apis, arch: x86_64, profile: pixel_4, script: bash android/teste-atualiza.sh }
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: fotos-at, path: fotos }
   testar:
     needs: assinar
     runs-on: ubuntu-latest
@@ -55,22 +79,28 @@ jobs:
         uses: actions/upload-artifact@v4
         with: { name: fotos, path: fotos }
   publicar:
-    needs: testar
+    needs: [testar, atualizar]
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:
-      - uses: actions/download-artifact@v4
-        with: { name: apk }
-      - run: gh release create "apk-${{ github.run_number }}" tocando-agora.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --title "Tocando agora para Android" --notes "Baixe o arquivo tocando-agora.apk e abra no celular para instalar."
+      - run: gh release edit "apk-${{ github.run_number }}" --repo "$GITHUB_REPOSITORY" --prerelease=false --latest --title "Tocando agora para Android" --notes "Baixe o arquivo tocando-agora.apk e abra no celular para instalar."
+        env: { GH_TOKEN: '${{ github.token }}' }
+  descartar: # reprovou: tira do ar o pré-lançamento desta montagem
+    needs: [assinar, testar, atualizar]
+    if: always() && needs.assinar.result == 'success' && (needs.testar.result != 'success' || needs.atualizar.result != 'success')
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - run: gh release delete "apk-${{ github.run_number }}" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes
         env: { GH_TOKEN: '${{ github.token }}' }
   fotos: # deixa as fotos do teste num ramo por 5 minutos e depois apaga
-    needs: testar
+    needs: [testar, atualizar]
     if: always() && needs.testar.result != 'skipped'
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:
       - uses: actions/download-artifact@v4
-        with: { name: fotos, path: fotos }
+        with: { pattern: 'fotos*', merge-multiple: true, path: fotos }
       - run: |
           cd fotos && rm -f log.txt && git init -q -b fotos-teste && git add . && git -c user.name=teste -c user.email=teste@users.noreply.github.com commit -qm "Fotos do teste"
           U="https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY"

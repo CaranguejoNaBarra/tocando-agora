@@ -57,6 +57,13 @@ public class Vigia extends Service {
 
     /** Volta a vigiar depois que o celular reinicia ou o app é atualizado. */
     public static class Inicio extends BroadcastReceiver {
-        @Override public void onReceive(Context c, Intent i) { if (ligado(c)) acerta(c); }
+        @Override public void onReceive(Context c, Intent i) {
+            if (ligado(c)) acerta(c);
+            long t = System.currentTimeMillis() - opcoes(c).getLong("reabre", 0);
+            opcoes(c).edit().remove("reabre").apply();
+            if (!Intent.ACTION_MY_PACKAGE_REPLACED.equals(i.getAction()) || t < 0 || t > 600000 || Pagina.trancado(c)) return;
+            // acabou de se atualizar: abre de novo, já na versão nova
+            try { c.startActivity(new Intent(Intent.ACTION_MAIN).setClass(c, Tela.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (RuntimeException e) { /* a pessoa abre pelo ícone */ }
+        }
     }
 }
