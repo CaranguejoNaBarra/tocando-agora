@@ -13,11 +13,33 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: 8.11.1 }
       - run: gradle -p android :app:assembleRelease --no-daemon && cp android/app/build/outputs/apk/release/app-release.apk tocando-agora.apk
-      - run: $(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner verify --print-certs tocando-agora.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: sem-assinatura, path: tocando-agora.apk }
+  assinar:
+    needs: montar
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    concurrency: assinar
+    env: { GH_TOKEN: '${{ github.token }}', R: '${{ github.repository }}' }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: sem-assinatura }
+      # A chave fica num rascunho de release, que só quem pode escrever no repositorio enxerga. Nunca publique esse rascunho.
+      - run: |
+          set -euo pipefail
+          id=$(gh api "repos/$R/releases?per_page=100" --jq '[.[]|select(.draft and .name=="chave-de-assinatura")][0].assets[0].id // empty')
+          if [ -n "$id" ]; then gh api -H 'Accept: application/octet-stream' "repos/$R/releases/assets/$id" > chave.jks
+          else
+            keytool -genkeypair -keystore chave.jks -storepass tocando -keypass tocando -alias tocando -keyalg RSA -keysize 2048 -validity 20000 -dname 'CN=Tocando agora'
+            gh release create chave-de-assinatura chave.jks --repo "$R" --draft --title chave-de-assinatura --notes 'Chave que assina o APK. Nao publicar nem apagar.'
+          fi
+          S=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner
+          $S sign --ks chave.jks --ks-pass pass:tocando tocando-agora.apk
+          echo "::notice::assinatura $($S verify --print-certs tocando-agora.apk | grep -m1 SHA-256)"
       - uses: actions/upload-artifact@v4
         with: { name: apk, path: tocando-agora.apk }
   testar:
-    needs: montar
+    needs: assinar
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

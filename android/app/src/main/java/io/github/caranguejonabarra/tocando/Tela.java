@@ -6,7 +6,10 @@ import android.content.*;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.PowerManager;
+import android.os.SystemClock;
 import android.provider.MediaStore;
+import android.provider.Settings;
 import android.util.Base64;
 import android.view.*;
 import android.webkit.*;
@@ -18,16 +21,23 @@ public class Tela extends Activity {
     static final String BASE = "https://caranguejonabarra.github.io/tocando-agora/";
     private WebView web;
     private boolean cheia;
+    static boolean trazida; // o Vigia abriu o app só por causa do bloqueio
+    private static boolean visivel;
+    private static long saiuEm = -10000;
+
+    /** Ao apagar a tela, o Android pode esconder o app pouco antes de avisar; por isso a folga. */
+    static boolean naFrente(boolean apagou) { return visivel || (apagou && SystemClock.elapsedRealtime() - saiuEm < 1500); }
 
     private final BroadcastReceiver tela = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
             bloqueio(Intent.ACTION_SCREEN_OFF.equals(i.getAction()) || trancado());
+            if (Intent.ACTION_USER_PRESENT.equals(i.getAction()) && trazida) { trazida = false; moveTaskToBack(true); } // volta para o app de antes
         }
     };
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        setShowWhenLocked(getPreferences(MODE_PRIVATE).getBoolean("noBloqueio", true));
+        setShowWhenLocked(Vigia.querBloqueio(this));
         web = new WebView(this);
         web.setBackgroundColor(getColor(R.color.fundo));
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -58,9 +68,9 @@ public class Tela extends Activity {
     }
 
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); login(i); }
-    @Override protected void onStart() { super.onStart(); web.onResume(); }
-    @Override protected void onResume() { super.onResume(); bloqueio(trancado()); }
-    @Override protected void onStop() { web.onPause(); super.onStop(); }
+    @Override protected void onStart() { super.onStart(); visivel = true; web.onResume(); }
+    @Override protected void onResume() { super.onResume(); if (!trancado() && getSystemService(PowerManager.class).isInteractive()) trazida = false; bloqueio(trancado()); Vigia.acerta(this); }
+    @Override protected void onStop() { visivel = false; saiuEm = SystemClock.elapsedRealtime(); web.onPause(); super.onStop(); }
     @Override protected void onDestroy() { unregisterReceiver(tela); web.destroy(); super.onDestroy(); }
     @Override public void onWindowFocusChanged(boolean v) { super.onWindowFocusChanged(v); if (v) barras(); }
 
@@ -113,7 +123,15 @@ public class Tela extends Activity {
         }
         /** Liga ou desliga aparecer por cima da tela de bloqueio. */
         @JavascriptInterface public void noBloqueio(boolean v) {
-            runOnUiThread(() -> { setShowWhenLocked(v); getPreferences(MODE_PRIVATE).edit().putBoolean("noBloqueio", v).apply(); });
+            runOnUiThread(() -> { setShowWhenLocked(v); Vigia.opcoes(Tela.this).edit().putBoolean("noBloqueio", v).apply(); Vigia.acerta(Tela.this); });
+        }
+        /** Diz se o app já pode aparecer no bloqueio quando outro app está aberto. */
+        @JavascriptInterface public boolean podeSobrepor() { return Settings.canDrawOverlays(Tela.this); }
+        @JavascriptInterface public void pedeSobrepor() {
+            runOnUiThread(() -> startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))));
+        }
+        @JavascriptInterface public void desbloqueia() {
+            runOnUiThread(() -> { if (trancado()) getSystemService(KeyguardManager.class).requestDismissKeyguard(Tela.this, null); });
         }
         @JavascriptInterface public void cheia(boolean v) { runOnUiThread(() -> { cheia = v; barras(); }); }
         @JavascriptInterface public void abre(String u) { runOnUiThread(() -> abreFora(Uri.parse(u))); }
