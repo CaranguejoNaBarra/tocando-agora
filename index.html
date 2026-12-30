@@ -193,7 +193,7 @@ let modoAte=0;const pinM=()=>{$('alea').setAttribute('aria-pressed',alea);$('rep
 $('alea').onclick=()=>{alea=!alea;modoAte=Date.now()+3000;pinM();if(vivo){fila=[];filaEm=0;manda('PUT','/shuffle?state='+alea)}};
 $('rep').onclick=()=>{rep=(rep+1)%3;modoAte=Date.now()+3000;pinM();an($('rep').firstChild,{transform:['rotate(0)','rotate(360deg)']},{duration:600,easing:'cubic-bezier(.3,1.3,.5,1)'});if(vivo){fila=[];filaEm=0;manda('PUT','/repeat?state='+['off','context','track'][rep])}};
 // modo descanso
-let trava=null,mexeu=Date.now(),auto=ler('auto')=='1';const acende=async()=>{if(nat){nat.acesa(auto||B.classList.contains('desc'));nat.cheia(B.classList.contains('desc')||B.classList.contains('bloq'));return}try{if(!trava&&!document.hidden&&(auto||B.classList.contains('desc'))){trava=await navigator.wakeLock.request('screen');trava.onrelease=()=>trava=null}}catch{}};
+let trava=null,mexeu=Date.now(),auto=ler('auto')=='1';const acende=async()=>{if(nat){nat.acesa(auto||B.classList.contains('desc'));nat.cheia(B.classList.contains('desc'));return}try{if(!trava&&!document.hidden&&(auto||B.classList.contains('desc'))){trava=await navigator.wakeLock.request('screen');trava.onrelease=()=>trava=null}}catch{}};
 const hora=()=>$('relogio').textContent=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
 const descansa=(v,cheia)=>{if(v){fecha();hora()}B.classList.toggle('desc',v);$('app').inert=v;mexeu=Date.now();if(v){acende();if(cheia)document.documentElement.requestFullscreen?.().catch(()=>{})}else{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});if(nat)acende();else if(!auto)trava?.release()}};
 // tela de bloqueio (app Android)
