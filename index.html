@@ -85,7 +85,7 @@ h1{font-weight:800;font-size:clamp(27px,8vw,38px);line-height:1.12;letter-spacin
 .qui{position:absolute;left:7%;right:7%;top:50%;transform:translateY(-50%);font-weight:800;line-height:1.12;letter-spacing:-.02em;text-align:center}.plv{display:inline-block;white-space:nowrap}.ltr{display:inline-block;opacity:0;transform-origin:50% 88%;transition:color .3s}.plv.at .ltr{color:var(--cor)}
 .mundo{position:absolute;left:0;top:0;transform-origin:0 0}.cam{position:absolute;left:0;top:0;white-space:nowrap;font-weight:800;line-height:1.1;letter-spacing:-.03em;opacity:.16;transition:opacity .25s,color .25s}.cam.ja{opacity:.75}.cam.at{opacity:1;color:var(--cor)}
 .san{transform-origin:0 0;transition:fill .25s}.san.at{fill:var(--cor)}.rec.eco{fill:none;stroke:#fff;stroke-width:1.600px}.eco text{vector-effect:non-scaling-stroke}.rec.meio{fill:var(--cor)}
-#tela .blp .ltr{opacity:1;color:inherit;transition:none}.blp .plv{opacity:0}.blp .plv.at{color:var(--cor)}.ant{font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:0;line-height:1.2}.mask .plv{overflow:hidden;vertical-align:top}
+.clipe{position:absolute;inset:0;width:100%;height:100%}#tela .blp .ltr{opacity:1;color:inherit;transition:none}.blp .plv{opacity:0}.blp .plv.at{color:var(--cor)}.ant{font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:0;line-height:1.2}.mask .plv{overflow:hidden;vertical-align:top}
 .marca .plv{background:linear-gradient(#fff,#fff) 0 0/0% 100% no-repeat;padding:0 .16em;margin:.05em 0;border-radius:.1em}.marca .plv.at{color:inherit}.cont .plv{-webkit-text-stroke:2px #fff;color:#fff0}.cont .plv.at{color:inherit}.kara .plv,.kara .plv.at{background:linear-gradient(90deg,var(--cor) 50%,#ffffffa0 50%) 100% 0/200% 100%;-webkit-background-clip:text;background-clip:text;color:#0000}
 .justo{line-height:1}.refl{line-height:1.75}.refl .plv{line-height:.95;-webkit-box-reflect:below -.02em linear-gradient(#0000 45%,#0007)}.carimbo .plv{border:.07em solid;border-radius:.14em;padding:0 .18em;margin:.1em .02em;line-height:1.25}.esc.qui .plv{display:table}
 .todo{position:absolute;inset:0;overflow:hidden}.pan.esc .rec{fill:#1c1420}.pan.da .rec,.rec.da{fill:var(--cor)}.pan.oco .rec{fill:none;stroke:#fff;stroke-width:1.600px;opacity:.7}.pan.oco text,.neon text{vector-effect:non-scaling-stroke}.neon .rec{fill:#fff;stroke:var(--cor);stroke-width:3px;filter:drop-shadow(0 0 10px var(--cor))}
@@ -115,7 +115,7 @@ h1{font-weight:800;font-size:clamp(27px,8vw,38px);line-height:1.12;letter-spacin
 <section id="viva" aria-label="Letra animada"><div id="tela" aria-hidden="true"></div><div id="vtopo"><button class="ic" id="vsai" aria-label="Fechar a letra animada"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></section>
 <div id="aviso" role="status"></div><div id="veu"></div>
 <section id="gaveta" role="dialog" aria-labelledby="gt" tabindex="-1"><div id="alca"><h2 id="gt"></h2></div><div id="corpo"></div></section>
-<script src="letras.js?v=3"></script><script src="movimentos.js?v=3"></script><script src="palavras.js?v=3"></script><script src="dicionario.js?v=3"></script>
+<script src="letras.js?v=4"></script><script src="movimentos.js?v=4"></script><script src="palavras.js?v=4"></script><script src="dicionario.js?v=4"></script><script src="clipes.js?v=4"></script>
 <script>
 {
 const nat=window.Nativo||null; // existe só dentro do app Android

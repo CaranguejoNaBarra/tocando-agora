@@ -74,7 +74,7 @@ const divide=(t,fim,x)=>{const w=x.split(/\s+/).filter(p=>/[\p{L}\p{N}]/u.test(p
 // as medidas dependem das fontes: espera por elas, mas não para sempre
 let pedidas=null;const fontes=()=>pedidas??=Promise.race([Promise.all([document.fonts.load('200px Anton','AÇÃO'),document.fonts.load('800 80px Figtree','ação')]).catch(()=>{}),new Promise(r=>setTimeout(r,2500))]);
 const fabrica=(raiz,{pos,aoMudar})=>{
- let V=null,semente=1,fixo=-1,ligada=false,linha=-2,cena=null,palco=null,volta=0,saco=[],mostra=0;
+ let V=null,semente=1,fixo=-1,ligada=false,linha=-2,cena=null,palco=null,volta=0,saco=[],mostra=0,clipe=null,tela=null,feito=-1;
  const troca=()=>{const c=cena,v=palco;cena=null;palco=null;if(v){try{c?.o.sai()}catch{}anima(v,{opacity:[1,0]},{duration:260,delay:110,easing:'ease-in'});setTimeout(()=>v.remove(),700)}};
  const cria=()=>{palco=novo('cena',raiz);return palco};
  const recado=(t,s)=>{troca();const e=novo('recado',cria());novo('',e,t);if(s)novo('peq',e,s);anima(e,{opacity:[0,1],transform:['scale(.86)','none']},{duration:600,easing:FORA});aoMudar(null)};
@@ -88,16 +88,20 @@ const fabrica=(raiz,{pos,aoMudar})=>{
   T.forEach((t,k)=>{t.t=t.P[0].t;t.fim=T[k+1]?.P[0].t??L.fim});return T};
  let linhas=null;const prepara=()=>{saco=[];vez=0;V=linhas&&linhas.flatMap(l=>parte(l));linha=-2};
  const mov=t=>t.m??=t.v?fabrica.cenaPalavra(t.v):t.P.length?escolhe(t.P):{antes:0};
- const quadro=n=>{if(!ligada||n<volta)return;volta=n;requestAnimationFrame(quadro);if(!V)return;const p=mostra?(performance.now()-mostra)/1000:pos()+.1;let i=linha>=0&&V[linha]&&V[linha].t-1<=p?linha:-1;while(i+1<V.length&&V[i+1].t-mov(V[i+1]).antes<=p)i++;
+ // música com clipe próprio: um canvas só, desenhado conforme o tempo
+ const pintaClipe=()=>{const W=raiz.clientWidth,H=raiz.clientHeight,p=pos()+.08;if(!tela?.isConnected){troca();aoMudar(null);tela=document.createElement('canvas');tela.className='clipe';const e=Math.min(devicePixelRatio||1,1.6);tela.width=W*e;tela.height=H*e;cria().append(tela);feito=-1}if(p==feito)return;feito=p;clipe.desenha(tela.g??=tela.getContext('2d',{alpha:false}),W,H,p);
+  // celular mais fraco: se os quadros demoram, baixa a resolução
+  const a=performance.now(),q=a-(tela.a||a);tela.a=a;if(q<120){tela.l=(tela.l||0)+(q>27);if((tela.n=(tela.n||0)+1)>=60){if(tela.l>25&&tela.width>W*.8){tela.width=Math.round(tela.width*.75);tela.height=Math.round(tela.height*.75)}tela.n=tela.l=0}}};
+ const quadro=n=>{if(!ligada||n<volta)return;volta=n;requestAnimationFrame(quadro);if(clipe&&!mostra){try{pintaClipe();return}catch(e){console.error(e);clipe=null;linha=-2}}if(!V)return;const p=mostra?(performance.now()-mostra)/1000:pos()+.1;let i=linha>=0&&V[linha]&&V[linha].t-1<=p?linha:-1;while(i+1<V.length&&V[i+1].t-mov(V[i+1]).antes<=p)i++;
   if(i!=linha){linha=i;const L=V[i];if(!L)recado(V.titulo||linhas.titulo,linhas.artista);else if(!L.P.length)recado('♪');else{troca();const W=raiz.clientWidth,H=raiz.clientHeight,m=mov(L);cria();cena={L,m,k:-1,fim:0,o:m.monta({palco,P:L.P,W,H,r:sorte(semente+i*31)})};aoMudar(L.v?'“'+L.P.at(-1).x.replace(/[^\p{L}\p{N}-]/gu,'').toLowerCase()+'”':MOVIMENTOS.indexOf(m)+1+' · '+m.nome)}}
   if(!cena)return;const{L,m}=cena,q=p+m.antes;while(cena.k+1<L.P.length&&L.P[cena.k+1].t<=q){cena.k++;cena.o.entra(cena.k,L.P[cena.k].d)}
   const u=L.P.at(-1);if(!cena.fim&&cena.k==L.P.length-1&&p>u.t+u.d+.15&&L.fim-p>.7){cena.fim=1;cena.o.fim?.()}};
  let guard=null;
  return{nomes:MOVIMENTOS.map(m=>m.nome),
-  letra(v,m,dur){linhas=v&&v.map(([t,x],i)=>({t,fim:v[i+1]?.[0]??dur??t+6,P:divide(t,v[i+1]?.[0]??Math.min(dur||t+6,t+8),x||'')}));if(linhas){linhas.titulo=m.t;linhas.artista=m.a;semente=[...m.t+m.a].reduce((a,c)=>a*31+c.codePointAt(0)|0,7)}if(mostra){guard=linhas}else prepara()},
-  aviso(t){linhas=null;guard=null;if(mostra)return;V=null;linha=-2;recado(t)},
+  letra(v,m,dur){clipe=null;linhas=v&&v.map(([t,x],i)=>({t,fim:v[i+1]?.[0]??dur??t+6,P:divide(t,v[i+1]?.[0]??Math.min(dur||t+6,t+8),x||'')}));if(linhas){linhas.titulo=m.t;linhas.artista=m.a;clipe=calmo?null:fabrica.clipes.find(c=>c.casa(m))?.cria(linhas)||null;semente=[...m.t+m.a].reduce((a,c)=>a*31+c.codePointAt(0)|0,7)}if(mostra){guard=linhas}else prepara()},
+  aviso(t){clipe=null;linhas=null;guard=null;if(mostra)return;V=null;linha=-2;recado(t)},
   usa(n){if(mostra){mostra=0;linhas=guard}fixo=n;prepara();if(!linhas)recado('Nenhuma letra para animar agora.')},
   // passa as palavras da biblioteca uma atrás da outra, sem precisar de música
   desfile(lista,s=1.9){if(!mostra)guard=linhas;mostra=performance.now();fixo=-1;V=lista.map((x,i)=>({t:.3+i*s,fim:.3+(i+1)*s,P:[{x,t:.3+i*s,d:s*.6}],v:fabrica.palavra(x)}));linhas={titulo:'♪'};linha=-2},
-  liga(v){if(v==ligada)return;ligada=v;linha=-2;if(v){fontes().then(()=>{linha=-2;requestAnimationFrame(quadro)})}else{if(mostra){mostra=0;linhas=guard;prepara()}cena=palco=null;raiz.replaceChildren()}},refaz(){linha=-2}}};
-fabrica.kit={novo,anima,recorta,poe,junta,porGrupo,limpa,sorte,silabas,LIGA,cv,calmo,MOLA,FORA,CAI};fabrica.MOVIMENTOS=MOVIMENTOS;fabrica.palavra=()=>null;return fabrica})();
+  liga(v){if(v==ligada)return;ligada=v;linha=-2;if(v){fontes().then(()=>{linha=-2;requestAnimationFrame(quadro)})}else{if(mostra){mostra=0;linhas=guard;prepara()}cena=palco=null;raiz.replaceChildren()}},refaz(){linha=-2;if(tela){troca();tela=null}}}};
+fabrica.kit={novo,anima,recorta,poe,junta,porGrupo,limpa,sorte,silabas,LIGA,cv,calmo,MOLA,FORA,CAI};fabrica.MOVIMENTOS=MOVIMENTOS;fabrica.palavra=()=>null;fabrica.clipes=[];return fabrica})();
