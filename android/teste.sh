@@ -13,3 +13,9 @@ if grep -q "FATAL EXCEPTION" fotos/log.txt; then grep -A15 "FATAL EXCEPTION" fot
 { grep -q "mFocusedApp=.*$P" fotos/janela.txt && grep -q "mKeyguardOccluded=true" fotos/janela.txt; } || { echo "::error::app nao esta na frente do bloqueio"; exit 1; }
 grep -qE "mKeyguardShowing=true|KeyguardShowing=true" fotos/ativ.txt fotos/janela.txt || { echo "::error::celular nao estava bloqueado"; exit 1; }
 echo "::notice::app visivel por cima da tela bloqueada"
+# Desliga "Aparecer na tela de bloqueio" no menu e confere se some. As posições dependem do layout, então aqui só avisa.
+adb shell wm dismiss-keyguard; sleep 2; adb shell input text 1234; adb shell input keyevent 66; sleep 4
+adb shell input tap 951 173; sleep 3; adb exec-out screencap -p > fotos/3-menu.png; adb shell input tap 540 1950; sleep 2
+adb shell input keyevent 26; sleep 4; adb shell input keyevent 224; sleep 5; adb exec-out screencap -p > fotos/4-desligado.png
+if adb shell dumpsys window | grep -q "mKeyguardOccluded=false"; then echo "::notice::com a chave desligada, some do bloqueio"; else echo "::warning::nao confirmei a chave desligada"; fi
+exit 0

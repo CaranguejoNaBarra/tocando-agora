@@ -27,6 +27,7 @@ public class Tela extends Activity {
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
+        setShowWhenLocked(getPreferences(MODE_PRIVATE).getBoolean("noBloqueio", true));
         web = new WebView(this);
         web.setBackgroundColor(getColor(R.color.fundo));
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -109,6 +110,10 @@ public class Tela extends Activity {
     private class Ponte {
         @JavascriptInterface public void acesa(boolean v) {
             runOnUiThread(() -> { if (v) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); });
+        }
+        /** Liga ou desliga aparecer por cima da tela de bloqueio. */
+        @JavascriptInterface public void noBloqueio(boolean v) {
+            runOnUiThread(() -> { setShowWhenLocked(v); getPreferences(MODE_PRIVATE).edit().putBoolean("noBloqueio", v).apply(); });
         }
         @JavascriptInterface public void cheia(boolean v) { runOnUiThread(() -> { cheia = v; barras(); }); }
         @JavascriptInterface public void abre(String u) { runOnUiThread(() -> abreFora(Uri.parse(u))); }
