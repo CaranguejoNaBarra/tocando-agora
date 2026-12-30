@@ -13,6 +13,7 @@
             <!-- volta do login feito no navegador -->
             <intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="tocando" android:host="login"/></intent-filter>
         </activity>
+        <activity android:name=".Bloqueio" android:exported="false" android:theme="@style/Transparente" android:launchMode="singleInstance" android:taskAffinity="" android:excludeFromRecents="true" android:noHistory="false" android:showWhenLocked="true" android:screenOrientation="behind" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density|fontScale"/>
         <service android:name=".Vigia" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Mostra a música por cima da tela de bloqueio"/>
         </service>

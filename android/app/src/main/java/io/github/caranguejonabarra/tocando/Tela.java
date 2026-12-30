@@ -10,65 +10,65 @@ import android.widget.Toast;
 
 /** Mostra a página do app, inclusive por cima da tela de bloqueio. */
 public class Tela extends Activity {
-    static boolean trazida; // o Vigia abriu o app só por causa do bloqueio
-    private static boolean visivel;
+    private static int visiveis; // quantas telas do app estão à mostra
     private static long saiuEm = -10000;
     private boolean cheia, espiando;
 
     /** Ao apagar a tela, o Android pode esconder o app pouco antes de avisar; por isso a folga. */
-    static boolean naFrente(boolean apagou) { return visivel || (apagou && SystemClock.elapsedRealtime() - saiuEm < 1500); }
+    static boolean naFrente(boolean apagou) { return visiveis > 0 || (apagou && SystemClock.elapsedRealtime() - saiuEm < 1500); }
 
     private final BroadcastReceiver tela = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
-            if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) { if (visivel) Pagina.revela(); return; }
+            if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) { if (visiveis > 0) Pagina.revela(); return; }
             espiando = false;
             mostraNoBloqueio();
-            boolean apagou = Intent.ACTION_SCREEN_OFF.equals(i.getAction());
             espera.removeCallbacks(confere);
-            Pagina.bloqueio(apagou || Pagina.trancado(c));
-            if (!apagou) volta();
+            if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) { Pagina.apagou = true; Pagina.troca(true); }
+            else { Pagina.apagou = false; if (!Pagina.trancado(c)) destrancou(); }
         }
     };
 
     private final Handler espera = new Handler(Looper.getMainLooper());
     /** Ao acender, o Android pode levar um instante para dizer que está bloqueado; só acredita depois de esperar. */
     private final Runnable confere = () -> {
-        if (!Pagina.acesa(this)) return;
-        boolean t = Pagina.trancado(this);
-        Pagina.bloqueio(t);
-        if (!t) volta();
+        if (!Pagina.acesa(this) || Pagina.trancado(this)) return;
+        Pagina.apagou = false;
+        destrancou();
     };
-    /** Desbloqueou: se o app só apareceu por causa do bloqueio, volta para o app de antes. */
-    private void volta() { if (trazida) { trazida = false; moveTaskToBack(true); } }
-    private static void abriuPeloIcone(Intent i) { if (i != null && Intent.ACTION_MAIN.equals(i.getAction())) trazida = false; }
+    boolean soBloqueio() { return false; }
+    void destrancou() { if (visiveis > 0) Pagina.bloqueio(false); }
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         mostraNoBloqueio();
-        Pagina.prende(this);
         IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_OFF);
         f.addAction(Intent.ACTION_SCREEN_ON);
         f.addAction(Intent.ACTION_USER_PRESENT);
         registerReceiver(tela, f);
-        if (b == null) { abriuPeloIcone(getIntent()); login(getIntent()); }
+        Pagina.pega(this);
+        if (b == null) login(getIntent());
     }
 
-    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); abriuPeloIcone(i); login(i); }
-    @Override protected void onStart() { super.onStart(); visivel = true; Pagina.acorda(true); }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); login(i); }
+    @Override protected void onStart() {
+        super.onStart();
+        visiveis++;
+        Pagina.prende(this);
+        Pagina.acorda(true);
+        Pagina.troca(soBloqueio() || Pagina.apagou || Pagina.trancado(this) || !Pagina.acesa(this));
+    }
     @Override protected void onResume() {
         super.onResume();
-        if (Pagina.trancado(this) || !Pagina.acesa(this)) Pagina.bloqueio(true);
         espera.removeCallbacks(confere);
         espera.postDelayed(confere, 1200);
         Pagina.revela();
         Vigia.acerta(this);
     }
-    @Override protected void onPause() { if (!Pagina.acesa(this)) { Pagina.bloqueio(true); Pagina.esconde(); } super.onPause(); }
+    @Override protected void onPause() { if (!Pagina.acesa(this)) Pagina.troca(true); super.onPause(); }
     @Override protected void onStop() {
-        visivel = false;
-        if (!Pagina.acesa(this)) Pagina.esconde();
-        saiuEm = SystemClock.elapsedRealtime();
-        Pagina.acorda(!Pagina.acesa(this) && Vigia.ligado(this) && Vigia.temMusica(this));
+        visiveis--;
+        if (!isFinishing()) saiuEm = SystemClock.elapsedRealtime();
+        if (visiveis == 0) Pagina.acorda(!Pagina.acesa(this) && Vigia.ligado(this) && Vigia.temMusica(this));
         super.onStop();
     }
     @Override protected void onDestroy() { espera.removeCallbacks(confere); unregisterReceiver(tela); Pagina.solta(this); super.onDestroy(); }

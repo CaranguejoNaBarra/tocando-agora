@@ -42,12 +42,16 @@ adb shell dumpsys window | grep -q "mKeyguardOccluded=false" || { echo "::error:
 adb shell input keyevent 26; sleep 5; adb shell input keyevent 224; sleep 3; adb exec-out screencap -p > fotos/7-voltou.png
 adb shell dumpsys window | grep -q "mKeyguardOccluded=true" || { echo "::error::a musica nao voltou depois de ver o bloqueio normal"; exit 1; }
 echo "::notice::puxar para baixo mostra o bloqueio normal e a musica volta depois"
-destranca; adb shell dumpsys window | grep mFocusedApp > fotos/depois.txt; echo "::notice::ao desbloquear: $(cat fotos/depois.txt)"
+adb shell "screenrecord --time-limit 14 --size 540x1200 /sdcard/d.mp4" & sleep 3
+destranca; wait; adb pull /sdcard/d.mp4 fotos/destranca.mp4; adb shell dumpsys window | grep mFocusedApp > fotos/depois.txt; echo "::notice::ao desbloquear: $(cat fotos/depois.txt)"
 grep -q "com.android.settings" fotos/depois.txt || { echo "::error::nao voltou para o app de antes"; exit 1; }
 adb logcat -d | grep -A12 "FATAL EXCEPTION" | sed 's/^/::error::/'
 adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $P/.Tela; sleep 4
 echo "::notice::tempo ate mostrar ao acender: $(adb logcat -d -s Tocando:V | grep -o 'mostrou em.*' | tr '\n' '~')"
 adb shell dumpsys window | grep -q "mFocusedApp=.*$P" || { echo "::error::abrir pelo icone nao ficou aberto"; exit 1; }
+# segunda vez, depois de abrir o app normal: nao pode piscar os botoes
+adb shell am start -a android.settings.SETTINGS; sleep 4; adb shell input keyevent 26; sleep 5; adb shell input keyevent 224; adb exec-out screencap -p > fotos/8-segunda-vez.png
+destranca; adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $P/.Tela; sleep 4
 # Desliga "Aparecer na tela de bloqueio" no menu e confere se some. As posições dependem do layout, então aqui só avisa.
 adb shell input tap 951 173; sleep 3; adb exec-out screencap -p > fotos/3-menu.png; adb shell input tap 540 1950; sleep 2
 adb shell input keyevent 26; sleep 4; adb shell input keyevent 224; sleep 5; adb exec-out screencap -p > fotos/4-desligado.png

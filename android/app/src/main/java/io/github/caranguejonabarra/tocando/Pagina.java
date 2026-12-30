@@ -22,6 +22,8 @@ final class Pagina {
     private static Context app;
     private static Tela tela; // a tela que está mostrando a página, se houver
     private static boolean falhou;
+    private static volatile boolean modoBloqueio; // a página está (ou vai abrir) no jeito do bloqueio
+    static boolean apagou; // a tela apagou e ainda não se sabe de desbloqueio
     private static String ultima = BASE; // o que não abriu, para tentar de novo
     private static long pausa = 2000;
     private static final Runnable DE_NOVO = Pagina::tenta;
@@ -49,10 +51,12 @@ final class Pagina {
             }
             @Override public void onPageStarted(WebView v, String u, android.graphics.Bitmap i) {
                 if (u.startsWith(BASE)) { falhou = false; UI.removeCallbacks(DE_NOVO); }
+                if (modoBloqueio) esconde();
             }
             @Override public void onPageFinished(WebView v, String u) {
                 if (u.startsWith(BASE) && !falhou) { pausa = 2000; Log.i("Tocando", "pagina pronta"); }
-                bloqueio(trancado(app) || !acesa(app));
+                bloqueio(modoBloqueio);
+                revela();
             }
             @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
                 if (!r.isForMainFrame()) return;
@@ -82,7 +86,9 @@ final class Pagina {
     static void tenta() { if (web != null && falhou) { falhou = false; UI.removeCallbacks(DE_NOVO); abre(ultima); } }
     static void prende(Tela t) {
         WebView w = pega(t);
+        if (tela == t && w.getParent() != null) return;
         if (w.getParent() != null) ((ViewGroup) w.getParent()).removeView(w);
+        esconde();
         tela = t;
         base.setBaseContext(t);
         t.setContentView(w);
@@ -97,22 +103,24 @@ final class Pagina {
 
     static boolean trancado(Context c) { return c.getSystemService(KeyguardManager.class).isKeyguardLocked(); }
     static boolean acesa(Context c) { return c.getSystemService(PowerManager.class).isInteractive(); }
-    static void bloqueio(boolean v) { roda("window.tocando&&tocando.bloq(" + v + ")"); }
+    static void bloqueio(boolean v) { modoBloqueio = v; roda("window.tocando&&tocando.bloq(" + v + ")"); }
     static void roda(String js) { if (web != null) web.evaluateJavascript(js, null); }
     /** Ao apagar, esconde o desenho antigo, para ele não piscar quando a tela acender. */
     static void esconde() { if (web != null) { web.animate().cancel(); web.setAlpha(.01f); } }
+    /** Troca de jeito sem deixar ver a troca. */
+    static void troca(boolean v) { if (v != modoBloqueio) esconde(); bloqueio(v); }
     /** Mostra a página assim que o desenho novo estiver pronto. */
     static void revela() {
         final WebView w = web;
         if (w == null || w.getAlpha() == 1) return;
         final long t = SystemClock.elapsedRealtime();
         final Runnable mostra = () -> {
-            if (w.getAlpha() > .02f || !acesa(app)) return;
+            if (w.getAlpha() > .02f) return;
             Log.i("Tocando", "mostrou em " + (SystemClock.elapsedRealtime() - t) + " ms");
             w.animate().alpha(1).setDuration(120);
         };
         w.evaluateJavascript("1", r -> { if (w == web) w.postVisualStateCallback(1, new WebView.VisualStateCallback() { @Override public void onComplete(long id) { mostra.run(); } }); });
-        UI.postDelayed(mostra, 700); // garantia, se o aviso não vier
+        if (acesa(app)) UI.postDelayed(mostra, 700); // garantia, se o aviso não vier
     }
     /** A página só dorme quando ninguém está vendo e não há música para o bloqueio. */
     static void acorda(boolean v) { if (web != null) { if (v) { web.onResume(); tenta(); } else web.onPause(); } }
@@ -123,6 +131,7 @@ final class Pagina {
         @JavascriptInterface public void acesa(boolean v) { naTela(t -> t.mantemAcesa(v)); }
         @JavascriptInterface public void cheia(boolean v) { naTela(t -> t.telaCheia(v)); }
         @JavascriptInterface public void abre(String u) { naTela(t -> t.abreFora(Uri.parse(u))); }
+        @JavascriptInterface public boolean bloqueado() { return modoBloqueio; }
         /** Liga ou desliga aparecer por cima da tela de bloqueio. */
         @JavascriptInterface public void noBloqueio(boolean v) {
             UI.post(() -> {

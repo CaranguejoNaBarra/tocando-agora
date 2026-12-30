@@ -14,13 +14,13 @@ public class Vigia extends Service {
         @Override public void onReceive(Context c, Intent i) {
             boolean apagou = Intent.ACTION_SCREEN_OFF.equals(i.getAction());
             if (!ligado(c)) { stopSelf(); return; }
-            if (apagou && temMusica(c)) { Pagina.pega(c); Pagina.acorda(true); Pagina.bloqueio(true); } // deixa pronto antes de acender
-            if (!apagou) Pagina.tenta();
-            if (!apagou) Pagina.roda("window.tocando&&tocando.acordou()");
-            if (!apagou && !getSystemService(KeyguardManager.class).isKeyguardLocked()) return;
-            if (Tela.naFrente(apagou) || !temMusica(c)) return;
-            Tela.trazida = true;
-            startActivity(new Intent(c, Tela.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION | Intent.FLAG_ACTIVITY_NO_ANIMATION));
+            if (Intent.ACTION_USER_PRESENT.equals(i.getAction())) { Pagina.apagou = false; return; }
+            if (apagou) Pagina.apagou = true;
+            else { Pagina.tenta(); Pagina.roda("window.tocando&&tocando.acordou&&tocando.acordou()"); }
+            if (!temMusica(c) || (!apagou && !Pagina.trancado(c))) return;
+            if (apagou) { Pagina.pega(c); Pagina.acorda(true); Pagina.troca(true); Pagina.roda("window.tocando&&tocando.apagou&&tocando.apagou()"); } // deixa pronto antes de acender
+            if (Tela.naFrente(apagou)) return;
+            startActivity(new Intent(c, Bloqueio.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION | Intent.FLAG_ACTIVITY_NO_ANIMATION));
         }
     };
 
@@ -41,6 +41,7 @@ public class Vigia extends Service {
         super.onCreate();
         IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_OFF);
         f.addAction(Intent.ACTION_SCREEN_ON);
+        f.addAction(Intent.ACTION_USER_PRESENT);
         registerReceiver(tela, f);
         Pagina.pega(this); // carrega já, para não esperar na hora do bloqueio
     }
