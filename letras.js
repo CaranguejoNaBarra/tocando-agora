@@ -26,8 +26,7 @@ const MOVIMENTOS=[
   poe(grande.s,-lw/2,-h/2,lw,h);b.append(grande.s);if(peq){const s=recorta(peq),sh=Math.min(H*.07,lw*.8/s.r);poe(s.s,-lw/2,-h/2-sh-14,sh*s.r,sh);b.append(s.s)}
   b.classList.toggle('inv',inv);anima(luz,{opacity:inv?[0,1]:[getComputedStyle(luz).opacity,0]},{duration:inv?70:200});
   const giro=(r()-.5)*9;anima(b,[{transform:`rotate(${giro*2.4}deg) scale(2.7)`,opacity:0},{opacity:1,offset:.4},{transform:`rotate(${giro}deg) scale(.93)`,offset:.55},{transform:`rotate(${giro}deg) scale(1)`}],{duration:230,easing:'cubic-bezier(.5,0,.8,1)'}).onfinish=()=>anima(b,{transform:[`rotate(${giro}deg) scale(1)`,`rotate(${giro*.4}deg) scale(1.07)`]},{duration:Math.max(500,d*1000+500),easing:'linear'});
-  if(ant){const v=ant;anima(v,{transform:[getComputedStyle(v).transform,`translateY(${i%2?-H*.55:H*.55}px) rotate(${-giro*3}deg) scale(.55)`],opacity:[1,0]},{duration:210,easing:CAI}).onfinish=()=>v.remove()}ant=b;
-  const t=9;anima(palco,{transform:[`none`,`translate(${t}px,${-t}px)`,`translate(${-t*.7}px,${t*.6}px)`,`translate(${t*.35}px,${t*.2}px)`,'none']},{duration:230,delay:120,fill:'none'})}),
+  if(ant){const v=ant;anima(v,{transform:[getComputedStyle(v).transform,`translateY(${i%2?-H*.55:H*.55}px) rotate(${-giro*3}deg) scale(.55)`],opacity:[1,0]},{duration:210,easing:CAI}).onfinish=()=>v.remove()}ant=b;}),
   sai(){anima(luz,{opacity:0},{duration:200});if(ant)anima(ant,{transform:[getComputedStyle(ant).transform,'scale(4)'],opacity:[1,0]},{duration:260,easing:CAI})}}}},
 
 {nome:'Quica',antes:.24,monta({palco,P,W,H,r}){ // letras caem do alto, amassam no chão e quicam
