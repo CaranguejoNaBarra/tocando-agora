@@ -7,6 +7,7 @@ import android.os.*;
 import android.provider.MediaStore;
 import android.provider.Settings;
 import android.util.Base64;
+import android.util.Log;
 import android.view.*;
 import android.webkit.*;
 import android.widget.Toast;
@@ -21,6 +22,9 @@ final class Pagina {
     private static Context app;
     private static Tela tela; // a tela que está mostrando a página, se houver
     private static boolean falhou;
+    private static String ultima = BASE; // o que não abriu, para tentar de novo
+    private static long pausa = 2000;
+    private static final Runnable DE_NOVO = Pagina::tenta;
 
     static WebView pega(Context c) {
         if (web != null) return web;
@@ -43,10 +47,21 @@ final class Pagina {
                 if (tela != null) tela.abreFora(r.getUrl()); // qualquer outro site vai para o navegador
                 return true;
             }
-            @Override public void onPageFinished(WebView v, String u) { bloqueio(trancado(app) || !acesa(app)); }
+            @Override public void onPageStarted(WebView v, String u, android.graphics.Bitmap i) {
+                if (u.startsWith(BASE)) { falhou = false; UI.removeCallbacks(DE_NOVO); }
+            }
+            @Override public void onPageFinished(WebView v, String u) {
+                if (u.startsWith(BASE) && !falhou) { pausa = 2000; Log.i("Tocando", "pagina pronta"); }
+                bloqueio(trancado(app) || !acesa(app));
+            }
             @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) {
                 if (!r.isForMainFrame()) return;
+                Log.w("Tocando", "pagina falhou: " + e.getErrorCode() + " " + e.getDescription());
                 falhou = true;
+                ultima = r.getUrl().toString();
+                UI.removeCallbacks(DE_NOVO);
+                UI.postDelayed(DE_NOVO, pausa);
+                pausa = Math.min(pausa * 2, 60000);
                 v.loadDataWithBaseURL(null, "<meta name=viewport content='width=device-width'><body style='margin:0;height:100vh;display:grid;place-content:center;text-align:center;background:#1c1420;color:#fff;font:18px sans-serif'><p>Sem internet agora.</p><a style='color:#ffc629;font-weight:bold;padding:16px' href='" + BASE + "'>Tentar de novo</a>", "text/html", "utf-8", null);
             }
             @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
@@ -62,14 +77,15 @@ final class Pagina {
         return web;
     }
 
-    static void abre(String u) { falhou = false; web.loadUrl(u); }
+    static void abre(String u) { web.loadUrl(u); }
+    /** Se a página não abriu, por falta de internet, tenta outra vez. */
+    static void tenta() { if (web != null && falhou) { falhou = false; UI.removeCallbacks(DE_NOVO); abre(ultima); } }
     static void prende(Tela t) {
         WebView w = pega(t);
         if (w.getParent() != null) ((ViewGroup) w.getParent()).removeView(w);
         tela = t;
         base.setBaseContext(t);
         t.setContentView(w);
-        if (falhou) abre(BASE);
     }
     static void solta(Tela t) {
         if (tela != t) return;
@@ -84,7 +100,7 @@ final class Pagina {
     static void bloqueio(boolean v) { roda("window.tocando&&tocando.bloq(" + v + ")"); }
     static void roda(String js) { if (web != null) web.evaluateJavascript(js, null); }
     /** A página só dorme quando ninguém está vendo e não há música para o bloqueio. */
-    static void acorda(boolean v) { if (web != null) { if (v) web.onResume(); else web.onPause(); } }
+    static void acorda(boolean v) { if (web != null) { if (v) { web.onResume(); tenta(); } else web.onPause(); } }
 
     /** Funções que a página pode chamar. */
     private static class Ponte {

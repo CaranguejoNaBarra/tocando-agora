@@ -15,6 +15,7 @@ public class Vigia extends Service {
             boolean apagou = Intent.ACTION_SCREEN_OFF.equals(i.getAction());
             if (!ligado(c)) { stopSelf(); return; }
             if (apagou && temMusica(c)) { Pagina.pega(c); Pagina.acorda(true); Pagina.bloqueio(true); } // deixa pronto antes de acender
+            if (!apagou) Pagina.tenta();
             if (!apagou) Pagina.roda("window.tocando&&tocando.acordou()");
             if (!apagou && !getSystemService(KeyguardManager.class).isKeyguardLocked()) return;
             if (Tela.naFrente(apagou) || !temMusica(c)) return;
