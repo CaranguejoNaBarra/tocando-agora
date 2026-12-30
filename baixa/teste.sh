@@ -6,7 +6,7 @@ mkdir -p site; ffmpeg -v error -y -f lavfi -i testsrc2=s=640x360:r=25 -f lavfi -
 python3 -m http.server 8099 -d site & trap "kill $!" EXIT
 LINK=http://10.0.2.2:8099/teste.mpd
 foto() { adb exec-out screencap -p > fotos/$1.png; }
-erro() { foto erro; adb logcat -d > fotos/log.txt; grep -E "BaixaVideo|AndroidRuntime" fotos/log.txt | tail -40; echo "::error::$1"; exit 1; }
+erro() { foto erro; adb logcat -d > fotos/log.txt; grep -E "BaixaVideo|AndroidRuntime" fotos/log.txt | tail -40; echo "::error::$1; etapas: $(grep -o "I BaixaVideo.*" fotos/log.txt | tail -8 | tr "\n" "~")"; exit 1; }
 acha() { # posição do elemento com esse id ou texto
   adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml > u.xml
   python3 -c "
@@ -23,19 +23,22 @@ toca() { # o emulador recém-ligado às vezes põe um aviso do sistema na frente
   done
   erro "nao achei $1 na tela"; }
 espera() { for i in $(seq 60); do adb shell "ls -l $1 2>/dev/null" | grep -q "$2" && return; sleep 5; done; erro "nao apareceu $2 em $1"; }
+adb shell settings put global hide_error_dialogs 1 # avisos do launcher do emulador; travamento do nosso app e conferido no log
 adb install -r baixa-x86_64.apk || exit 1
 adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 compartilha() { adb shell "am start -W -n $P/.Tela -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'Olha esse video $LINK'"; sleep 3; }
-compartilha; foto 1-link; toca baixar; sleep 2; foto 2-baixando
+baixar() { # confere que o toque valeu
+  for t in 1 2 3; do toca baixar; [ -n "$(acha estado)" ] && return; echo "::warning::o toque em baixar nao pegou"; done; erro "o botao baixar nao funcionou"; }
+compartilha; foto 1-link; baixar; sleep 2; foto 2-baixando
 espera "'/sdcard/Movies/Baixa Vídeo'" mp4; sleep 3; foto 3-video
 adb pull "/sdcard/Movies/Baixa Vídeo/teste.mp4" v.mp4; [ "$(ffprobe -v error -show_entries stream=codec_name -of csv=p=0 v.mp4 | sort | xargs)" = "aac h264" ] || erro "o video veio sem imagem ou sem som"
-compartilha; toca som; toca baixar
+compartilha; toca som; baixar
 espera "'/sdcard/Music/Baixa Vídeo'" mp3; sleep 3; foto 4-som
 adb shell "ls -l '/sdcard/Movies/Baixa Vídeo' '/sdcard/Music/Baixa Vídeo'"
 adb logcat -d > fotos/log.txt
-LINK=http://10.0.2.2:8099/nao-existe; compartilha; toca baixar; sleep 15; foto 5-erro
+LINK=http://10.0.2.2:8099/nao-existe; compartilha; baixar; sleep 15; foto 5-erro
 adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb shell cat /sdcard/u.xml | grep -q "não existe mais" || erro "nao explicou o erro"
 adb logcat -d > fotos/log.txt
 grep -q "ANR in $P" fotos/log.txt && erro "o app travou"
 grep -q "FATAL EXCEPTION" fotos/log.txt && erro "o app fechou sozinho"
-grep "BaixaVideo" fotos/log.txt; echo "::notice::video e mp3 salvos"; exit 0
+grep " I BaixaVideo" fotos/log.txt; echo "::notice::video e mp3 salvos"; exit 0
