@@ -12,6 +12,13 @@ jobs:
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: 8.11.1 }
+      # leva junto o yt-dlp do dia; o que vem na biblioteca tem mais de um ano
+      - run: |
+          set -euo pipefail
+          U=https://github.com/yt-dlp/yt-dlp-nightly-builds/releases/latest/download
+          curl -fsSL --retry 3 -O $U/yt-dlp -O $U/SHA2-256SUMS
+          grep ' yt-dlp$' SHA2-256SUMS | sha256sum -c
+          mkdir -p baixa/app/src/main/res/raw && mv yt-dlp baixa/app/src/main/res/raw/ytdlp
       - run: |
           VERSAO=${{ github.run_number }} gradle -p baixa :app:assembleRelease --no-daemon
           O=baixa/app/build/outputs/apk/release

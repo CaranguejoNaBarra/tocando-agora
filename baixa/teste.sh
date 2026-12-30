@@ -5,7 +5,8 @@ P=io.github.caranguejonabarra.baixa; mkdir -p fotos
 mkdir -p site; ffmpeg -v error -y -f lavfi -i testsrc2=s=640x360:r=25 -f lavfi -i sine=440 -t 12 -c:v libx264 -pix_fmt yuv420p -c:a aac -f dash site/teste.mpd || exit 1
 python3 -m http.server 8099 -d site & trap "kill $!" EXIT
 LINK=http://10.0.2.2:8099/teste.mpd
-foto() { adb exec-out screencap -p > fotos/$1.png; }
+foto() { adb exec-out screencap -p > fotos/$1.png # e uma versão pequena no log, para quem não consegue baixar o anexo
+  echo "FOTO $1 $(ffmpeg -v error -i fotos/$1.png -vf scale=400:-1 -q:v 6 -f mjpeg - | base64 -w0)"; }
 erro() { foto erro; adb logcat -d > fotos/log.txt; grep -E "BaixaVideo|AndroidRuntime" fotos/log.txt | tail -40; echo "::error::$1; etapas: $(grep -o "I BaixaVideo.*" fotos/log.txt | tail -8 | tr "\n" "~")"; exit 1; }
 acha() { # posição do elemento com esse id ou texto
   adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml > u.xml
@@ -27,18 +28,23 @@ adb shell settings put global hide_error_dialogs 1 # avisos do launcher do emula
 adb install -r baixa-x86_64.apk || exit 1
 adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 compartilha() { adb shell "am start -W -n $P/.Tela -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT 'Olha esse video $LINK'"; sleep 3; }
-baixar() { # confere que o toque valeu
-  for t in 1 2 3; do toca baixar; [ -n "$(acha estado)" ] && return; echo "::warning::o toque em baixar nao pegou"; done; erro "o botao baixar nao funcionou"; }
-compartilha; foto 1-link; baixar; sleep 2; foto 2-baixando
+rola() { adb shell input swipe 540 1700 540 700 300; sleep 1; }
+compartilha; acha titulo > /dev/null; foto 1-procurando
+for i in $(seq 40); do [ -n "$(acha 360p)" ] && break; sleep 2; done
+toca 360p; foto 2-opcoes
 espera "'/sdcard/Movies/Baixa Vídeo'" mp4; sleep 3; foto 3-video
 adb pull "/sdcard/Movies/Baixa Vídeo/teste.mp4" v.mp4; [ "$(ffprobe -v error -show_entries stream=codec_name -of csv=p=0 v.mp4 | sort | xargs)" = "aac h264" ] || erro "o video veio sem imagem ou sem som"
-compartilha; toca som; baixar
-espera "'/sdcard/Music/Baixa Vídeo'" mp3; sleep 3; foto 4-som
-adb shell "ls -l '/sdcard/Movies/Baixa Vídeo' '/sdcard/Music/Baixa Vídeo'"
-adb logcat -d > fotos/log.txt
-LINK=http://10.0.2.2:8099/nao-existe; compartilha; baixar; sleep 15; foto 5-erro
+rola; toca MP3
+espera "'/sdcard/Music/Baixa Vídeo'" mp3; sleep 3
+toca baixados; foto 4-baixados; [ -n "$(acha teste.mp3)" ] && [ -n "$(acha teste.mp4)" ] || erro "a lista de baixados nao mostrou os arquivos"
+adb shell input keyevent 4; sleep 1
+LINK=http://10.0.2.2:8099/nao-existe; compartilha; sleep 12; foto 5-erro
 adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb shell cat /sdcard/u.xml | grep -q "não existe mais" || erro "nao explicou o erro"
+# YouTube de verdade: aqui só informa, porque ele costuma recusar os servidores do GitHub
+LINK='https://www.youtube.com/watch?v=dQw4w9WgXcQ'; compartilha
+for i in $(seq 25); do acha procurando > pos; [ -s pos ] || break; sleep 3; done; sleep 4; foto 6-youtube
+[ -n "$(acha opcoes)" ] && { echo "::notice::o YouTube respondeu"; rola; foto 7-youtube; toca MP3; for i in $(seq 25); do adb shell "ls '/sdcard/Music/Baixa Vídeo'" | grep -q Rick && { echo "::notice::baixou do YouTube"; break; }; sleep 3; done; } || echo "::warning::o YouTube recusou este servidor"
 adb logcat -d > fotos/log.txt
 grep -q "ANR in $P" fotos/log.txt && erro "o app travou"
 grep -q "FATAL EXCEPTION" fotos/log.txt && erro "o app fechou sozinho"
-grep " I BaixaVideo" fotos/log.txt; echo "::notice::video e mp3 salvos"; exit 0
+grep " [IW] BaixaVideo" fotos/log.txt | grep -v "at \(com\|io\|java\)"; echo "::notice::video e mp3 salvos"; exit 0

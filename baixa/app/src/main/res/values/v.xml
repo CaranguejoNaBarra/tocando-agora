@@ -1,5 +1,5 @@
 <resources>
-    <color name="fundo">#1c1420</color><color name="cartao">#2d2233</color><color name="amarelo">#ffc629</color><color name="claro">#fff6e6</color><color name="fraco">#c9bccf</color>
+    <color name="fundo">#1c1420</color><color name="cartao">#2d2233</color><color name="cartao2">#3b2d43</color><color name="amarelo">#ffc629</color><color name="claro">#fff6e6</color><color name="fraco">#c9bccf</color>
     <style name="Tema" parent="android:Theme.DeviceDefault.NoActionBar">
         <item name="android:windowBackground">@color/fundo</item>
         <item name="android:statusBarColor">@color/fundo</item>

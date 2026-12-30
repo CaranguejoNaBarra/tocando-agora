@@ -1,23 +1,44 @@
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp">
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Baixa Vídeo" android:textSize="30sp" android:textStyle="bold" android:textColor="@color/amarelo"/>
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="16dp" android:text="Cole o link aqui, ou toque em Compartilhar no outro app e escolha Baixa Vídeo." android:textSize="15sp" android:textColor="@color/fraco"/>
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
-        <EditText android:id="@+id/link" android:layout_width="0dp" android:layout_weight="1" android:layout_height="56dp" android:background="@drawable/cartao" android:paddingHorizontal="16dp" android:hint="Link do vídeo" android:textColorHint="@color/fraco" android:textColor="@color/claro" android:inputType="textUri" android:maxLines="1" android:imeOptions="actionGo" android:importantForAutofill="no"/>
-        <Button android:id="@+id/colar" style="?android:attr/borderlessButtonStyle" android:layout_width="wrap_content" android:layout_height="56dp" android:text="Colar" android:textAllCaps="false" android:textSize="16sp" android:textColor="@color/amarelo"/>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
+<ScrollView android:id="@+id/rolagem" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true">
+<LinearLayout android:id="@+id/tudo" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="48dp" android:gravity="center_vertical">
+        <TextView android:id="@+id/nome" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Baixa Vídeo" android:textSize="24sp" android:textStyle="bold" android:textColor="@color/amarelo"/>
+        <Button android:id="@+id/baixados" style="?android:attr/borderlessButtonStyle" android:layout_width="wrap_content" android:layout_height="48dp" android:text="Baixados" android:textAllCaps="false" android:textSize="16sp" android:textColor="@color/claro"/>
     </LinearLayout>
-    <RadioGroup android:id="@+id/tipo" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginVertical="12dp" android:checkedButton="@+id/melhor">
-        <RadioButton android:id="@id/melhor" android:layout_width="match_parent" android:layout_height="48dp" android:text="Vídeo na melhor qualidade" android:textSize="16sp"/>
-        <RadioButton android:id="@+id/leve" android:layout_width="match_parent" android:layout_height="48dp" android:text="Vídeo leve (480p, ocupa menos)" android:textSize="16sp"/>
-        <RadioButton android:id="@+id/som" android:layout_width="match_parent" android:layout_height="48dp" android:text="Só o áudio (MP3)" android:textSize="16sp"/>
-    </RadioGroup>
-    <Button android:id="@+id/baixar" android:layout_width="match_parent" android:layout_height="60dp" android:background="@drawable/botao" android:text="Baixar" android:textAllCaps="false" android:textSize="20sp" android:textStyle="bold" android:textColor="@color/fundo"/>
-    <LinearLayout android:id="@+id/andamento" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:padding="16dp" android:orientation="vertical" android:background="@drawable/cartao" android:visibility="gone">
-        <TextView android:id="@+id/estado" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="16sp" android:textColor="@color/claro" android:accessibilityLiveRegion="polite"/>
-        <ProgressBar android:id="@+id/barra" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:max="100"/>
-        <Button android:id="@+id/cancelar" style="?android:attr/borderlessButtonStyle" android:layout_width="wrap_content" android:layout_height="48dp" android:layout_gravity="end" android:text="Cancelar" android:textAllCaps="false" android:textColor="@color/amarelo"/>
+
+    <LinearLayout android:id="@+id/inicio" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+        <ImageView android:id="@+id/seta" android:layout_width="150dp" android:layout_height="150dp" android:layout_gravity="center" android:layout_marginTop="70dp" android:layout_marginBottom="28dp" android:src="@mipmap/icone" android:importantForAccessibility="no"/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="60dp" android:layout_marginTop="10dp" android:gravity="center_vertical" android:background="@drawable/cartao">
+            <EditText android:id="@+id/link" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:background="@null" android:paddingStart="18dp" android:paddingEnd="8dp" android:hint="Link do vídeo" android:textColorHint="@color/fraco" android:textColor="@color/claro" android:textSize="17sp" android:inputType="textUri" android:maxLines="1" android:imeOptions="actionGo" android:importantForAutofill="no"/>
+            <Button android:id="@+id/colar" style="?android:attr/borderlessButtonStyle" android:layout_width="wrap_content" android:layout_height="48dp" android:layout_marginEnd="6dp" android:background="@drawable/botao" android:drawableStart="@drawable/colar" android:drawableTint="@color/fundo" android:drawablePadding="6dp" android:paddingHorizontal="16dp" android:text="Colar" android:textAllCaps="false" android:textStyle="bold" android:textSize="16sp" android:textColor="@color/fundo"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/procurando" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="28dp" android:gravity="center" android:orientation="vertical" android:visibility="gone">
+            <ProgressBar android:layout_width="44dp" android:layout_height="44dp"/>
+            <TextView android:id="@+id/passo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:gravity="center" android:textSize="16sp" android:textColor="@color/fraco" android:accessibilityLiveRegion="polite"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/problema" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:padding="18dp" android:orientation="vertical" android:background="@drawable/cartao" android:visibility="gone">
+            <TextView android:id="@+id/erro" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="17sp" android:textColor="@color/claro" android:accessibilityLiveRegion="polite"/>
+            <TextView android:id="@+id/detalhe" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:textSize="13sp" android:textColor="@color/fraco" android:textIsSelectable="true"/>
+            <Button android:id="@+id/denovo" style="?android:attr/borderlessButtonStyle" android:layout_width="wrap_content" android:layout_height="48dp" android:layout_gravity="end" android:text="Tentar de novo" android:textAllCaps="false" android:textSize="16sp" android:textColor="@color/amarelo"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/achado" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:orientation="vertical" android:visibility="gone">
+            <FrameLayout android:id="@+id/moldura" android:layout_width="match_parent" android:layout_height="196dp" android:background="@drawable/cartao" android:clipToOutline="true">
+                <ImageView android:id="@+id/capa" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" android:contentDescription="Capa do vídeo"/>
+                <TextView android:id="@+id/duracao" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="bottom|end" android:layout_margin="10dp" android:paddingHorizontal="8dp" android:paddingVertical="3dp" android:background="@drawable/duracao" android:textSize="14sp" android:textStyle="bold" android:textColor="#ffffff"/>
+            </FrameLayout>
+            <TextView android:id="@+id/titulo" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:maxLines="3" android:ellipsize="end" android:textSize="20sp" android:textStyle="bold" android:textColor="@color/claro"/>
+            <TextView android:id="@+id/autor" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textSize="15sp" android:textColor="@color/fraco"/>
+            <LinearLayout android:id="@+id/opcoes" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+        </LinearLayout>
     </LinearLayout>
-    <TextView android:id="@+id/titulo" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:text="Já baixados" android:textSize="20sp" android:textStyle="bold" android:textColor="@color/claro" android:visibility="gone"/>
-    <LinearLayout android:id="@+id/lista" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
+    <LinearLayout android:id="@+id/lista" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone"/>
 </LinearLayout>
 </ScrollView>
+<LinearLayout android:id="@+id/andamento" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingHorizontal="20dp" android:paddingVertical="12dp" android:orientation="vertical" android:background="@drawable/pe" android:visibility="gone">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+        <TextView android:id="@+id/estado" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:textSize="16sp" android:textColor="@color/claro" android:accessibilityLiveRegion="polite"/>
+        <Button android:id="@+id/cancelar" style="?android:attr/borderlessButtonStyle" android:layout_width="wrap_content" android:layout_height="48dp" android:textAllCaps="false" android:textSize="16sp" android:textColor="@color/amarelo"/>
+    </LinearLayout>
+    <ProgressBar android:id="@+id/barra" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="wrap_content" android:max="100"/>
+</LinearLayout>
+</LinearLayout>
