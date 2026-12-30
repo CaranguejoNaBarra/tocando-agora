@@ -119,7 +119,8 @@ const HOOK=(a,b,c,d,n)=>[[a,'rua',n],[b,'vazia',n],[c,'sinto',n],[d,'chora',n]];
 const OUTRA=[[.58,'abre'],[7.36,'abre2'],...HOOK(9.93,12.13,15.14,17.87,0),[19.65,'brasao'],[21.89,'fumaca'],[24.08,'geladeira'],[26.93,'grana'],[29.16,'semana'],[31.8,'orla'],[34.27,'tarja'],[36.58,'semtarja'],[37.61,'ferro'],[39.97,'lousa'],[42.5,'diploma'],[45.05,'xinga'],[47.54,'sampa'],[50.25,'versus'],[52.67,'guitarra'],[55.17,'hardcore'],[57.54,'garrafa'],
 ...HOOK(60.57,62.47,65.48,68.34,1),...HOOK(70.83,72.78,75.76,78.43,2),...HOOK(81.07,82.82,85.86,88.6,3),...HOOK(91.07,92.93,95.96,98.66,4),[100.21,'grito',0],[103.39,'grito',1],[105.63,'grito',2],[108.22,'grito',3],[111.67,'sinal',0],[113.92,'olho',0],[118.23,'fatal',0],[121.64,'sinal',1],[124.23,'olho',1],[128.29,'fatal',1],[130.49,'fim']];
 let pediu=0;const fontes=()=>{if(pediu)return;pediu=1;const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Pirata+One&family=VT323&display=swap';l.onload=()=>Promise.all([document.fonts.load("50px 'Pirata One'",'ção'),document.fonts.load('50px VT323','ção')]).then(()=>med=new Map).catch(()=>{});document.head.append(l)};
-LetraViva.clipes.push({
+LetraViva.clipes.kit={F,CAP,larg,li,ate,sai,entra,mola,rn,txt,em,cxa,jt,gt,tp,pedaco,grao,OUTRA,zera:()=>med=new Map};
+LetraViva.clipes.push({nome:'Cartaz',
  casa:m=>m.uri=='spotify:track:3pFbqeh7JKtwQOTKTtUGsD'||/^outra vadia\b/i.test(m.t)&&/link do zap/i.test(m.a),
  // cada verso procura a sua cena pelo tempo; se a letra que veio for outra, fica a animação normal
  cria(L){const V=[];let ult=-1;for(const l of L){let m=-1,d=1;OUTRA.forEach(([s],i)=>{if(i>ult&&Math.abs(s-l.t)<d){d=Math.abs(s-l.t);m=i}});if(m<0)continue;const[,c,n=0]=OUTRA[m];if(c!='fim'&&!l.P.length)continue;ult=m;V.push({t:l.t,P:l.P,c,n})}if(V.length<44)return null;fontes();const BT=60/95,T0=9.86;
