@@ -7,14 +7,21 @@ python3 -m http.server 8099 -d site & trap "kill $!" EXIT
 LINK=http://10.0.2.2:8099/teste.mpd
 foto() { adb exec-out screencap -p > fotos/$1.png; }
 erro() { foto erro; adb logcat -d > fotos/log.txt; grep -E "BaixaVideo|AndroidRuntime" fotos/log.txt | tail -40; echo "::error::$1"; exit 1; }
-toca() { # toca no elemento com esse texto ou id
-  adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb shell cat /sdcard/u.xml > u.xml
-  xy=$(python3 -c "
+acha() { # posição do elemento com esse id ou texto
+  adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml > u.xml
+  python3 -c "
 import sys,re
 for n in re.findall(r'<node [^>]*>',open('u.xml',encoding='utf-8').read()):
-    if 'text=\"%s'%sys.argv[1] in n or ':id/%s\"'%sys.argv[1] in n:
-        a,b,c,d=map(int,re.search(r'bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',n).groups()); print((a+c)//2,(b+d)//2); break" "$1")
-  [ -n "$xy" ] || erro "nao achei $1 na tela"; adb shell input tap $xy; sleep 1; }
+    if 'text=\"%s\"'%sys.argv[1] in n or ':id/%s\"'%sys.argv[1] in n:
+        a,b,c,d=map(int,re.search(r'bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',n).groups()); print((a+c)//2,(b+d)//2); break" "$1"; }
+toca() { # o emulador recém-ligado às vezes põe um aviso do sistema na frente; insiste um pouco
+  for t in $(seq 10); do
+    xy=$(acha "$1"); [ -n "$xy" ] && { adb shell input tap $xy; sleep 1; return; }
+    echo "::warning::procurando $1; na tela: $(grep -o 'text="[^"]\+"' u.xml | head -8 | tr '\n' ' ')"
+    xy=$(acha Wait); [ -n "$xy" ] && adb shell input tap $xy
+    sleep 3
+  done
+  erro "nao achei $1 na tela"; }
 espera() { for i in $(seq 60); do adb shell "ls -l $1 2>/dev/null" | grep -q "$2" && return; sleep 5; done; erro "nao apareceu $2 em $1"; }
 adb install -r baixa-x86_64.apk || exit 1
 adb shell pm grant $P android.permission.POST_NOTIFICATIONS
@@ -29,5 +36,6 @@ adb logcat -d > fotos/log.txt
 LINK=http://10.0.2.2:8099/nao-existe; compartilha; toca baixar; sleep 15; foto 5-erro
 adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb shell cat /sdcard/u.xml | grep -q "não existe mais" || erro "nao explicou o erro"
 adb logcat -d > fotos/log.txt
+grep -q "ANR in $P" fotos/log.txt && erro "o app travou"
 grep -q "FATAL EXCEPTION" fotos/log.txt && erro "o app fechou sozinho"
 grep "BaixaVideo" fotos/log.txt; echo "::notice::video e mp3 salvos"; exit 0
