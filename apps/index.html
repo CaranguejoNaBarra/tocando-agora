@@ -3,52 +3,64 @@
 <head>
 <meta charset="utf-8">
 <title>Pasta de apps</title>
-<meta name="claude:search" content="Menu inicial em forma de pasta amarela no meio da tela. A pessoa toca na pasta, ela abre e mostra os apps disponíveis, com ícone, nome e descrição, para abrir o site ou baixar o APK. Lançador de aplicativos, fundo turquesa.">
+<meta name="claude:search" content="Menu inicial em forma de pasta amarela no meio da tela. A pessoa toca na pasta, ela abre uma janela no estilo do Windows com os ícones dos apps; ao tocar num ícone aparecem a descrição e o botão de abrir ou baixar o APK. Lançador de aplicativos, fundo turquesa.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;800&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#35b8c0,#0f3b44);--ink:light-dark(#0b2f35,#e9fbfb);--back:#e0a512;--front:#ffd21f;--card:#fffdf5;--dark:#2b1a10}
+:root{color-scheme:light dark;--bg:light-dark(#35b8c0,#0f3b44);--back:#e0a512;--front:#ffd21f;--dark:#2b1a10;--jan:light-dark(#fffdf5,#1d2b30);--txt:light-dark(#2b1a10,#f3f7f5);--sub:light-dark(#6b5a4d,#b4c4c6);--faixa:light-dark(#f3ecd8,#26383e);--sel:light-dark(#cdeef0,#2f5a63);--linha:light-dark(#e2d8bd,#3a5058)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.4 Nunito,system-ui,sans-serif}
-main{min-height:100%;display:grid;place-content:center;justify-items:center;padding:24px 16px;grid-template-columns:minmax(0,460px)}
-h1,b{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;line-height:1.05}
-#pasta{width:min(100%,290px);position:relative;margin-top:34px;transition:width .4s cubic-bezier(.3,1.3,.5,1)}
-.open #pasta{width:100%}
-#pasta::before{content:"";position:absolute;left:0;top:-30px;width:46%;height:60px;background:var(--back);border-radius:18px 26px 0 0}
-#dentro{position:relative;background:var(--back);border-radius:0 22px 26px 26px;padding:20px 16px 0}
-#vao{display:grid;grid-template-rows:0fr;transition:grid-template-rows .4s ease}
-.open #vao{grid-template-rows:1fr}
-#apps{overflow:hidden;visibility:hidden;display:grid;gap:12px;align-content:start;transition:visibility .4s}
-.open #apps{visibility:visible}
-#apps .app{display:flex;gap:14px;align-items:center;background:var(--card);color:var(--dark);text-decoration:none;border-radius:20px;padding:12px;margin:3px}
-#apps .app:hover{background:#fff3c4}
-#apps em{display:table;margin-top:7px;padding:3px 12px;border-radius:99px;background:var(--front);font-style:normal;font-weight:800;font-size:14px}
-#apps .antigo{color:var(--dark);font-size:14px;font-weight:800;text-align:center;padding:8px;margin-top:-6px}
-#apps a:last-child{margin-bottom:18px}
-#apps img{width:76px;height:76px;border-radius:18px;flex:none;object-fit:cover}
-#apps b{display:block;font-size:25px;margin-bottom:3px}
-#frente{display:block;position:relative;width:calc(100% + 32px);margin:0 -16px;height:176px;border:0;border-radius:16px 16px 26px 26px;background:var(--front);color:var(--dark);font:inherit;cursor:pointer;transform-origin:bottom;box-shadow:0 -5px 0 #0000001a;transition:height .4s}
-.open #frente{height:84px}
-#frente b{display:block;font-size:34px}
-.open #frente b{font-size:26px}
-#mini{position:absolute;left:0;right:0;top:-6px;display:flex;justify-content:center;gap:10px;transition:opacity .2s;pointer-events:none}
-#mini img{width:84px;height:84px;border-radius:18px;object-fit:cover;border:4px solid var(--card)}
+body{margin:0;background:var(--bg);color:var(--txt);font:500 16px/1.4 Nunito,system-ui,sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+b,h1,h2{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;line-height:1.05;margin:0}
+main{min-height:100%;display:grid;place-items:center;padding:24px 16px}
+main>*{grid-area:1/1}
+#pasta{position:relative;width:min(100%,290px);height:270px;padding:0;color:var(--dark);perspective:900px;transition:transform .3s,opacity .25s,visibility .3s}
+#pasta::before{content:"";position:absolute;left:0;top:0;width:46%;height:60px;background:var(--back);border-radius:18px 26px 0 0}
+#pasta::after{content:"";position:absolute;inset:30px 0 0;background:var(--back);border-radius:0 22px 26px 26px}
+#mini{position:absolute;z-index:1;left:0;right:0;top:24px;display:flex;justify-content:center;gap:10px}
+#mini img{width:84px;height:84px;border-radius:18px;object-fit:cover;border:4px solid #fffdf5}
 #mini img:nth-child(odd){transform:rotate(-7deg)}#mini img:nth-child(even){transform:rotate(6deg)}
-body:not(.open) #dentro{padding-top:62px}
-.open #mini{opacity:0}
-:focus-visible{outline:4px solid var(--dark);outline-offset:-6px}
+#frente{position:absolute;z-index:2;inset:94px 0 0;display:grid;place-content:center;border-radius:16px 16px 26px 26px;background:var(--front);transform-origin:bottom;box-shadow:0 -5px 0 #0000001a;transition:transform .3s}
+#frente b{display:block;font-size:34px}
+.open #pasta{transform:scale(.7);opacity:0;visibility:hidden}
+.open #frente{transform:rotateX(-45deg)}
+#janela{width:min(100%,560px);background:var(--jan);border-radius:12px;overflow:hidden;box-shadow:0 18px 50px #0006;transform:scale(.35);opacity:0;visibility:hidden;transition:transform .28s cubic-bezier(.2,.9,.3,1),opacity .2s,visibility .28s}
+.open #janela{transform:none;opacity:1;visibility:visible}
+#barra{display:flex;align-items:center;gap:10px;background:var(--faixa);padding-left:14px;border-bottom:1px solid var(--linha)}
+#barra svg{width:24px;flex:none}
+#barra h1{font:800 16px Nunito,system-ui,sans-serif;flex:1}
+#fechar{width:52px;height:46px;font-size:26px;line-height:1}
+#fechar:hover{background:#d13438;color:#fff}
+#apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:6px;padding:14px;min-height:250px;align-content:start}
+#apps button{display:grid;justify-items:center;align-content:start;gap:7px;padding:10px 4px;border-radius:8px;border:1px solid transparent;font-weight:800;font-size:15px;line-height:1.2;overflow-wrap:anywhere}
+#apps button:hover{background:var(--faixa)}
+#apps button[aria-pressed=true]{background:var(--sel);border-color:#35b8c0}
+#apps img,#sobre img{border-radius:14px;object-fit:cover}
+#apps img{width:68px;height:68px}
+#sobre{border-top:1px solid var(--linha);background:var(--faixa);padding:16px;min-height:206px}
+@media(max-width:480px){#sobre{min-height:268px}} /* a janela não pode mudar de altura ao tocar num ícone */
+#sobre>p{margin:0;color:var(--sub)}
+#sobre .topo{display:flex;gap:14px;align-items:center}
+#sobre img{width:60px;height:60px;flex:none}
+#sobre h2{font-size:25px;margin-bottom:3px}
+#sobre small{display:block;color:var(--sub);font-size:14px;margin-top:3px}
+#sobre .ir{display:block;margin-top:14px;padding:13px;text-align:center;border-radius:10px;background:var(--front);color:var(--dark);font-weight:800;font-size:17px;text-decoration:none}
+#sobre .antigo{display:block;margin-top:6px;padding:8px 0 0;text-align:center;color:inherit;font-size:14px}
+:focus-visible{outline:3px solid var(--txt);outline-offset:-3px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <main>
-<div id="pasta"><div id="dentro">
-<div id="mini" aria-hidden="true"></div>
-<div id="vao"><nav id="apps" aria-label="Apps"></nav></div>
-<button id="frente" aria-expanded="false" aria-controls="apps"><b>Meus apps</b><span id="dica">Toque para abrir</span></button>
-</div></div>
+<button id="pasta" aria-expanded="false" aria-controls="janela"><span id="mini" aria-hidden="true"></span><span id="frente"><b>Meus apps</b>Toque para abrir</span></button>
+<section id="janela" aria-label="Meus apps">
+<div id="barra"><svg viewBox="0 0 24 20" aria-hidden="true"><path fill="#e0a512" d="M1 3a2 2 0 0 1 2-2h6l3 3h9a2 2 0 0 1 2 2v3H1z"/><path fill="#ffd21f" d="M1 7h22v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2z"/></svg><h1>Meus apps</h1><button id="fechar" aria-label="Fechar">×</button></div>
+<div id="apps"></div>
+<div id="sobre" aria-live="polite"></div>
+</section>
 </main>
 <script>
 {
@@ -61,11 +73,19 @@ const APPS=[
  {nome:'Baixa Vídeo',sobre:'Baixe vídeo ou MP3 colando o link',icone:'baixa.svg',apk:APK+'download/baixa/baixa-video.apk',antigo:APK+'download/baixa/baixa-video-32bits.apk'}
 ];
 const $=i=>document.getElementById(i);
-$('apps').innerHTML=APPS.map(a=>`<a class="app" href="${a.apk||a.url}"><img src="${a.icone}" alt=""><span><b>${a.nome}</b>${a.sobre}<em>${a.apk?'Baixar APK para Android':'Abrir'}</em></span></a>`+(a.antigo?`<a class="antigo" href="${a.antigo}">${a.nome} não instalou? Baixe a versão para celular antigo</a>`:'')).join('');
+$('apps').innerHTML=APPS.map((a,i)=>`<button data-i="${i}" aria-pressed="false"><img src="${a.icone}" alt="">${a.nome}</button>`).join('');
 $('mini').innerHTML=APPS.slice(0,3).map(a=>`<img src="${a.icone}" alt="">`).join('');
-const abrir=o=>{document.body.classList.toggle('open',o);$('frente').setAttribute('aria-expanded',o);$('dica').textContent=o?'Toque para fechar':'Toque para abrir'};
-$('frente').onclick=()=>abrir(!document.body.classList.contains('open'));
-addEventListener('keydown',e=>{if(e.key=='Escape'){abrir(false);$('frente').focus()}});
+const mostra=i=>{
+ const a=APPS[i];
+ for(const b of $('apps').children)b.setAttribute('aria-pressed',b.dataset.i==i);
+ $('sobre').innerHTML=a?`<div class="topo"><img src="${a.icone}" alt=""><div><h2>${a.nome}</h2>${a.sobre}<small>${a.apk?'Para baixar: aplicativo de Android (APK)':'Não precisa baixar: abre direto no navegador'}</small></div></div><a class="ir" href="${a.apk||a.url}">${a.apk?'Baixar APK':'Abrir'}</a>`+(a.antigo?`<a class="antigo" href="${a.antigo}">Não instalou? Baixe a versão para celular antigo</a>`:''):'<p>Toque em um app para ver o que ele faz.</p>';
+};
+mostra(-1);
+$('apps').onclick=e=>{const b=e.target.closest('button');if(b)mostra(b.dataset.i)};
+const abrir=o=>{document.body.classList.toggle('open',o);$('pasta').setAttribute('aria-expanded',o);if(!o)mostra(-1);$(o?'fechar':'pasta').focus({preventScroll:true})};
+$('pasta').onclick=()=>abrir(true);
+$('fechar').onclick=()=>abrir(false);
+addEventListener('keydown',e=>{if(e.key=='Escape'&&document.body.classList.contains('open'))abrir(false)});
 }
 </script>
 </body>
