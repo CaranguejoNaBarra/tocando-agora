@@ -64,6 +64,7 @@ public class Baixa extends Service {
     }
     private void termina(String fim) {
         ocupado = --pendentes > 0;
+        Log.i("BaixaVideo", fim);
         estado = fim;
         porcento = -1;
         if (!ocupado) {
@@ -76,6 +77,7 @@ public class Baixa extends Service {
     private void diz(String t, int p) {
         principal.post(() -> {
             if (!ocupado || t.equals(estado) && p == porcento) return;
+            if (p < 0) Log.i("BaixaVideo", t);
             estado = t;
             porcento = p;
             getSystemService(NotificationManager.class).notify(1, aviso(t, p, true));
