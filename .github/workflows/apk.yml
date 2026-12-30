@@ -63,3 +63,15 @@ jobs:
         with: { name: apk }
       - run: gh release create "apk-${{ github.run_number }}" tocando-agora.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest --title "Tocando agora para Android" --notes "Baixe o arquivo tocando-agora.apk e abra no celular para instalar."
         env: { GH_TOKEN: '${{ github.token }}' }
+  fotos: # deixa as fotos do teste num ramo por 5 minutos e depois apaga
+    needs: testar
+    if: always() && needs.testar.result != 'skipped'
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { name: fotos, path: fotos }
+      - run: |
+          cd fotos && rm -f log.txt && git init -q -b fotos-teste && git add . && git -c user.name=teste -c user.email=teste@users.noreply.github.com commit -qm "Fotos do teste"
+          U="https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY"
+          git push -qf "$U" fotos-teste; sleep 300; git push -q "$U" --delete fotos-teste

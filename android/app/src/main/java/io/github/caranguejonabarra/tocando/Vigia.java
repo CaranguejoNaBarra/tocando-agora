@@ -14,8 +14,10 @@ public class Vigia extends Service {
         @Override public void onReceive(Context c, Intent i) {
             boolean apagou = Intent.ACTION_SCREEN_OFF.equals(i.getAction());
             if (!ligado(c)) { stopSelf(); return; }
+            if (apagou && temMusica(c)) { Pagina.pega(c); Pagina.acorda(true); Pagina.bloqueio(true); } // deixa pronto antes de acender
+            if (!apagou) Pagina.roda("window.tocando&&tocando.acordou()");
             if (!apagou && !getSystemService(KeyguardManager.class).isKeyguardLocked()) return;
-            if (Tela.naFrente(apagou) || !temMusica()) return;
+            if (Tela.naFrente(apagou) || !temMusica(c)) return;
             Tela.trazida = true;
             startActivity(new Intent(c, Tela.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION | Intent.FLAG_ACTIVITY_NO_ANIMATION));
         }
@@ -29,9 +31,9 @@ public class Vigia extends Service {
         try { if (ligado(c)) c.startForegroundService(i); else c.stopService(i); } catch (RuntimeException e) { /* tenta de novo quando o app abrir */ }
     }
 
-    private boolean temMusica() {
+    static boolean temMusica(Context c) {
         // a segunda parte só pode ser ligada por cabo, no teste automático
-        return getSystemService(AudioManager.class).isMusicActive() || Settings.Global.getInt(getContentResolver(), "tocando_teste", 0) == 1;
+        return c.getSystemService(AudioManager.class).isMusicActive() || Settings.Global.getInt(c.getContentResolver(), "tocando_teste", 0) == 1;
     }
 
     @Override public void onCreate() {
@@ -39,6 +41,7 @@ public class Vigia extends Service {
         IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_OFF);
         f.addAction(Intent.ACTION_SCREEN_ON);
         registerReceiver(tela, f);
+        Pagina.pega(this); // carrega já, para não esperar na hora do bloqueio
     }
     @Override public int onStartCommand(Intent i, int flags, int id) {
         getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel("vigia", "Tela de bloqueio", NotificationManager.IMPORTANCE_MIN));
