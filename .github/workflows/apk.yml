@@ -19,6 +19,7 @@ jobs:
   testar:
     needs: montar
     runs-on: ubuntu-latest
+    permissions: { contents: write }
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
@@ -32,6 +33,10 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: fotos, path: fotos }
+      - if: always()
+        run: | # temporario: fotos num ramo separado para conferir o teste
+          cd fotos && rm -f log.txt && git init -q -b fotos-teste && git add . && git -c user.name=teste -c user.email=teste@users.noreply.github.com commit -qm "Fotos do teste"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/$GITHUB_REPOSITORY" fotos-teste
   publicar:
     needs: testar
     runs-on: ubuntu-latest

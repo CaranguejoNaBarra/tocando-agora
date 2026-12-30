@@ -7,6 +7,7 @@ adb logcat -c; adb shell am start -W -n $P/.Tela; sleep 25; adb exec-out screenc
 adb shell locksettings set-pin 1234; adb shell input keyevent 26; sleep 4; adb shell input keyevent 224; sleep 6
 adb exec-out screencap -p > fotos/2-bloqueado.png
 adb shell dumpsys window > fotos/janela.txt; adb shell dumpsys activity activities > fotos/ativ.txt; adb logcat -d > fotos/log.txt
+echo "::notice::$(grep -hE "mCurrentFocus|mFocusedApp|KeyguardShowing|[oO]ccluded|mAwake|topResumedActivity|mWakefulness|showWhenLocked|mShowWhenLocked" fotos/janela.txt fotos/ativ.txt | sort -u | head -30 | sed 's/^ *//' | tr '\n' '~')"
 grep -E "mCurrentFocus|KeyguardShowing|showing=" fotos/janela.txt fotos/ativ.txt | head
 if grep -q "FATAL EXCEPTION" fotos/log.txt; then grep -A15 "FATAL EXCEPTION" fotos/log.txt; echo "::error::o app fechou sozinho"; exit 1; fi
 grep -q "mCurrentFocus=.*$P" fotos/janela.txt || { echo "::error::app nao esta na frente do bloqueio"; exit 1; }
