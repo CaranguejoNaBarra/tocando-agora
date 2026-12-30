@@ -207,7 +207,7 @@ $('bletra').onclick=()=>letra(!B.classList.contains('letra'));$('mini').onclick=
 // letra animada: as palavras aparecem em movimento, uma cena por linha (letras.js)
 const VV=window.LetraViva?.($('tela'),{pos,aoMudar(){}});let some=0;$('banima').hidden=!VV;
 const poeViva=async()=>{const m=at;if(!m||!B.classList.contains('viva'))return;if(m.uri=='-')return VV.aviso('Dê o play numa música para ver a letra.');if(!letras.get(m.uri||m.t)?.v)VV.aviso('Procurando a letra…');const L=await achaLetra(m);if(at!=m||!B.classList.contains('viva'))return;if(L.v)VV.letra(L.v,m,m.d);else VV.aviso(L.txt?'Esta letra não tem os tempos, então não dá para animar.':L.re?'Não deu para buscar a letra agora.':L.av)};
-const mostraV=()=>{B.classList.remove('vq');clearTimeout(some);some=setTimeout(()=>B.classList.add('vq'),4000)};
+const mostraV=()=>{B.classList.remove('vq');clearTimeout(some);some=setTimeout(()=>B.classList.add('vq'),5000)};
 const viva=v=>{if(!VV||v==B.classList.contains('viva'))return;if(v){fecha();letra(false)}B.classList.toggle('viva',v);$('app').inert=v||B.classList.contains('semctl');VV.liga(v);if(v){poeViva();mostraV()}else{clearTimeout(some);mexeu=Date.now()}acende()};
 const saiViva=()=>{viva(false);letra(true)};
 if(VV){$('banima').onclick=()=>viva(true);$('vsai').onclick=saiViva;$('viva').onclick=e=>{if(!e.target.closest('button')){if(B.classList.contains('vq'))mostraV();else B.classList.add('vq')}};addEventListener('resize',()=>VV.refaz())}
