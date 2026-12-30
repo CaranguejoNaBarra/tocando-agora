@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Pasta de apps</title>
+<meta name="claude:search" content="Menu inicial em forma de pasta amarela no meio da tela. A pessoa toca na pasta, ela abre e mostra os apps disponíveis, com ícone, nome e descrição, para escolher qual abrir. Lançador de aplicativos, fundo turquesa.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#35b8c0,#0f3b44);--ink:light-dark(#0b2f35,#e9fbfb);--back:#e0a512;--front:#ffd21f;--card:#fffdf5;--dark:#2b1a10}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.4 Nunito,system-ui,sans-serif}
+main{min-height:100%;display:grid;place-content:center;justify-items:center;padding:24px 16px;grid-template-columns:minmax(0,460px)}
+h1,b{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;line-height:1.05}
+#pasta{width:min(100%,290px);position:relative;margin-top:34px;transition:width .4s cubic-bezier(.3,1.3,.5,1)}
+.open #pasta{width:100%}
+#pasta::before{content:"";position:absolute;left:0;top:-30px;width:46%;height:60px;background:var(--back);border-radius:18px 26px 0 0}
+#dentro{position:relative;background:var(--back);border-radius:0 22px 26px 26px;padding:20px 16px 0}
+#vao{display:grid;grid-template-rows:0fr;transition:grid-template-rows .4s ease}
+.open #vao{grid-template-rows:1fr}
+#apps{overflow:hidden;visibility:hidden;display:grid;gap:12px;align-content:start;transition:visibility .4s}
+.open #apps{visibility:visible}
+#apps a{display:flex;gap:14px;align-items:center;background:var(--card);color:var(--dark);text-decoration:none;border-radius:20px;padding:12px;margin:3px}
+#apps a:hover{background:#fff3c4}
+#apps a:last-child{margin-bottom:18px}
+#apps img{width:76px;height:76px;border-radius:18px;flex:none;object-fit:cover}
+#apps b{display:block;font-size:25px;margin-bottom:3px}
+#frente{display:block;position:relative;width:calc(100% + 32px);margin:0 -16px;height:176px;border:0;border-radius:16px 16px 26px 26px;background:var(--front);color:var(--dark);font:inherit;cursor:pointer;transform-origin:bottom;box-shadow:0 -5px 0 #0000001a;transition:height .4s}
+.open #frente{height:84px}
+#frente b{display:block;font-size:34px}
+.open #frente b{font-size:26px}
+#mini{position:absolute;left:0;right:0;top:-6px;display:flex;justify-content:center;gap:10px;transition:opacity .2s;pointer-events:none}
+#mini img{width:84px;height:84px;border-radius:18px;object-fit:cover;border:4px solid var(--card)}
+#mini img:nth-child(odd){transform:rotate(-7deg)}#mini img:nth-child(even){transform:rotate(6deg)}
+body:not(.open) #dentro{padding-top:62px}
+.open #mini{opacity:0}
+:focus-visible{outline:4px solid var(--dark);outline-offset:-6px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<div id="pasta"><div id="dentro">
+<div id="mini" aria-hidden="true"></div>
+<div id="vao"><nav id="apps" aria-label="Apps"></nav></div>
+<button id="frente" aria-expanded="false" aria-controls="apps"><b>Meus apps</b><span id="dica">Toque para abrir</span></button>
+</div></div>
+</main>
+<script>
+{
+// Para pôr um app novo na pasta, acrescente uma linha aqui.
+const SITE='https://caranguejonabarra.github.io/tocando-agora/';
+const APPS=[
+ {nome:'Tocando agora',sobre:'A música que está tocando no seu Spotify',icone:'tocando.png',url:SITE},
+ {nome:'Bicou',sobre:'Dê match e converse com passarinhos',icone:'bicou.jpg',url:SITE+'passaros/'}
+];
+const $=i=>document.getElementById(i);
+$('apps').innerHTML=APPS.map(a=>`<a href="${a.url}"><img src="${a.icone}" alt=""><span><b>${a.nome}</b>${a.sobre}</span></a>`).join('');
+$('mini').innerHTML=APPS.slice(0,3).map(a=>`<img src="${a.icone}" alt="">`).join('');
+const abrir=o=>{document.body.classList.toggle('open',o);$('frente').setAttribute('aria-expanded',o);$('dica').textContent=o?'Toque para fechar':'Toque para abrir'};
+$('frente').onclick=()=>abrir(!document.body.classList.contains('open'));
+addEventListener('keydown',e=>{if(e.key=='Escape'){abrir(false);$('frente').focus()}});
+}
+</script>
+</body>
+</html>
