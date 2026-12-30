@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Bicou</title>
+<meta name="claude:search" content="Aplicativo de namoro de brincadeira só com pássaros, no estilo Tinder. A pessoa arrasta cartões ilustrados para a direita ou para a esquerda, dá match e conversa no chat com aves que respondem sozinhas, entre elas Bruce, uma calopsita amarela. Visual amarelo vivo com aves desenhadas.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd21f,#2c1628);--ink:light-dark(#2b1a10,#fff3d6);--panel:light-dark(#fffdf5,#3d2238);--soft:light-dark(#ffeeb0,#54314d);--mute:light-dark(#6b5038,#dcbfd0);--hot:#e8432a;--me:light-dark(#2b1a10,#ffd21f);--meink:light-dark(#fff,#2b1a10)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 Nunito,system-ui,sans-serif;overflow:hidden;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr)}
+h1,h2,h3{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+[hidden]{display:none!important}
+svg{display:block}
+header{display:flex;align-items:center;justify-content:space-between;padding:10px 16px}
+header h1{font-size:34px}
+#tab{display:flex;align-items:center;gap:8px;font-weight:800;padding:0 16px;border-radius:99px;background:var(--panel)}
+.n{background:var(--hot);color:#fff;border-radius:99px;font-size:13px;font-weight:800;min-width:22px;padding:1px 7px;text-align:center}
+main{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);height:100%}
+#deck,#list,#chat{grid-area:1/1}
+#deck{display:flex;flex-direction:column;align-items:center;padding:4px 16px 14px;gap:14px}
+#stack{position:relative;flex:1;width:100%;max-width:430px;min-height:0}
+.card{position:absolute;inset:0;border-radius:26px;overflow:hidden;display:flex;flex-direction:column;color:#fff;box-shadow:0 8px 0 #2b1a1026;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;will-change:transform}
+.card.under{transform:scale(.95) translateY(16px)}
+.card.fly{transition:transform .34s ease-in;pointer-events:none}
+.card.back{transition:transform .25s ease-out}
+.art{flex:1;min-height:0}.art svg{width:100%;height:100%}
+.info{padding:14px 20px 18px;display:grid;gap:4px}
+.info h2{font-size:clamp(30px,8vw,38px)}
+.info p{margin:0;font-size:16px}
+.info button{justify-self:start;font-weight:800;text-decoration:underline;text-underline-offset:3px;padding:0;margin-bottom:-10px}
+.stamp{position:absolute;top:26px;font:400 38px/1 "Lilita One",sans-serif;padding:8px 14px 6px;border-radius:12px;opacity:0;pointer-events:none}
+.yes{left:20px;transform:rotate(-12deg);background:#fff;color:#0d7a45}
+.no{right:20px;transform:rotate(12deg);background:#fff;color:#c92e17}
+.sup{left:50%;top:40%;translate:-50%;background:#fff;color:#1753c4;white-space:nowrap}
+.acts{display:flex;gap:14px;align-items:center}
+.acts button{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--panel);transition:transform .12s}
+.acts button:active{transform:scale(.9)}
+.acts .big{width:66px;height:66px}.acts #like{background:var(--hot);color:#fff}
+.acts button:disabled{opacity:.45;cursor:default}
+.acts svg,.ic{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.end{position:absolute;inset:0;background:var(--panel);border-radius:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px}
+.end h2{font-size:34px}.end p{margin:0;max-width:30ch}
+.end svg{width:220px;max-height:40%}
+.btn{background:var(--hot);color:#fff;font-weight:800;border-radius:99px;padding:10px 22px}
+.btn.alt{background:var(--soft);color:var(--ink)}
+#list{background:var(--panel);overflow-y:auto;padding:18px 16px;border-radius:26px 26px 0 0}
+#list h2{font-size:26px;margin-bottom:10px}
+.row{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:9px 8px;border-radius:16px}
+.row:hover,.row.on{background:var(--soft)}
+.row>span:nth-child(2){flex:1}
+.row b,.row i{display:block;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row b{font-weight:800;font-size:17px}.row i{color:var(--mute);font-size:15px}
+.av{width:54px;height:54px;border-radius:50%;overflow:hidden;flex:none}.av svg{width:100%;height:100%}
+#list>p{color:var(--mute);margin:0 0 10px}
+#reset{color:var(--mute);text-decoration:underline;margin-top:16px;padding:0 8px;font-size:15px}
+#chat{background:var(--panel);display:flex;flex-direction:column;border-radius:26px 26px 0 0;overflow:hidden}
+#top{display:flex;align-items:center;gap:8px;padding:8px 10px;background:var(--soft)}
+#who{display:flex;flex:1;gap:10px;align-items:center;text-align:left;padding:0}
+#who .av{width:46px;height:46px}#who b{display:block;font:400 22px/1.1 "Lilita One",sans-serif}#who i{font-style:normal;font-size:14px;color:var(--mute)}
+.sq{width:44px;display:grid;place-items:center;flex:none;padding:0}
+#bye{font-size:14px;font-weight:700;color:var(--mute);padding:0 6px}
+#msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:7px}
+#msgs>:first-child{margin-top:auto}
+.m{max-width:80%;padding:9px 14px;border-radius:20px 20px 20px 5px;background:var(--soft);align-self:flex-start;overflow-wrap:anywhere;white-space:pre-wrap}
+.m.me{align-self:flex-end;background:var(--me);color:var(--meink);border-radius:20px 20px 5px 20px}
+.m button{display:flex;align-items:center;gap:8px;font-weight:800;background:var(--hot);color:#fff;border-radius:99px;padding:0 16px;margin:6px 0 2px}
+.dots{display:flex;gap:5px;padding:15px}.dots i{width:8px;height:8px;border-radius:50%;background:var(--mute);animation:d 1s infinite}.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes d{30%{transform:translateY(-5px)}60%{transform:none}}
+#quick{display:flex;gap:8px;overflow-x:auto;padding:4px 16px 8px;scrollbar-width:none}
+#quick button{flex:none;border-radius:99px;padding:0 15px;background:var(--soft);font-weight:700;font-size:15px}
+#form{display:flex;gap:8px;padding:4px 12px 12px}
+#txt{flex:1;height:48px;border-radius:99px;border:2px solid var(--mute);background:var(--panel);padding:0 18px}
+#form button{width:48px;height:48px;border-radius:50%;background:var(--hot);color:#fff;display:grid;place-items:center;flex:none}
+dialog{border:0;padding:0;color:var(--ink);background:var(--panel);border-radius:26px;width:min(420px,calc(100vw - 32px));max-height:calc(100% - 32px);overflow-y:auto}
+dialog::backdrop{background:#2b1a10b8}
+#match{background:var(--hot);color:#fff;text-align:center}
+#match[open]{animation:pop .35s cubic-bezier(.2,1.5,.5,1)}@keyframes pop{from{transform:scale(.7)}}
+#match .art{height:min(44vh,330px)}
+#match div:last-child{padding:20px;display:grid;gap:12px}#match h2{font-size:50px}#match p{margin:0}
+#match .btn{background:#fff;color:#a82713}#match .btn.alt{background:#a82713;color:#fff}
+#prof .art{height:min(38vh,280px)}
+#pb{padding:18px 20px 20px}#pb h2{font-size:34px}#pb p{margin:6px 0 14px}
+dl{margin:0 0 18px;display:grid;gap:10px}dt{font-weight:800}dd{margin:0}
+#toast{position:fixed;left:50%;bottom:104px;transform:translateX(-50%);background:#2b1a10;color:#fff;padding:11px 18px;border-radius:99px;font-weight:700;width:max-content;max-width:calc(100vw - 32px);text-align:center;z-index:9;pointer-events:none}
+@media(min-width:680px){main{grid-template-columns:300px minmax(0,1fr)}#list{display:block!important;border-radius:0 26px 0 0}#deck,#chat{grid-area:1/2}#chat{margin-left:16px;border-radius:26px 0 0}#tab.w,#backc.w{display:none}}
+@media(max-height:560px){.info p.bio{display:none}.acts .big{width:52px;height:52px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><h1>Bicou</h1><button id="tab"><span id="tabt">Conversas</span><span class="n" id="tabn" hidden></span></button></header>
+<main>
+<section id="list" aria-label="Conversas"><h2>Seus matches</h2><p id="none">Ninguém no ninho ainda. Arraste um pássaro para a direita e veja se ele bica de volta.</p><div id="rows"></div><button id="reset">Começar tudo de novo</button></section>
+<section id="deck" aria-label="Pássaros por perto">
+<div id="stack"></div>
+<div class="acts">
+<button id="undo" aria-label="Voltar o último"><svg viewBox="0 0 24 24"><path d="M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3" transform="translate(0 -2)"/></svg></button>
+<button id="nope" class="big" aria-label="Passar"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+<button id="like" class="big" aria-label="Curtir"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 20C5 15 3 12 3 8.500A4.600 4.600 0 0 1 12 7a4.600 4.600 0 0 1 9 1.500C21 12 19 15 12 20Z"/></svg></button>
+<button id="super" aria-label="Voo rasante, a supercurtida" title="Voo rasante: match garantido"><svg viewBox="0 0 24 24"><path d="M2 9c5-3 8-1 10 5 2-6 5-8 10-5-5 0-7 3-10 9C9 12 7 9 2 9Z"/></svg></button>
+</div></section>
+<section id="chat" aria-label="Conversa" hidden>
+<div id="top"><button class="sq" id="backc" aria-label="Voltar"><svg class="ic" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button id="who"></button><button id="bye">Desfazer match</button></div>
+<div id="msgs" aria-live="polite"></div><div id="quick"></div>
+<form id="form"><input id="txt" autocomplete="off" maxlength="500" placeholder="Escreva um piu" aria-label="Mensagem"><button aria-label="Enviar"><svg class="ic" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg></button></form>
+</section>
+</main>
+<dialog id="match" aria-labelledby="mt"><div class="art" id="ma"></div><div><h2 id="mt">Bicou!</h2><p id="mp"></p><button class="btn" id="mgo">Mandar um piu</button><button class="btn alt" id="mno">Continuar voando</button></div></dialog>
+<dialog id="prof"><div class="art" id="pa"></div><div id="pb"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script>
+{
+const $=i=>document.getElementById(i);
+/* ---------- desenhos (viewBox 400x440, luz vindo da esquerda) ---------- */
+const p=(d,f,x='')=>`<path d="${d}" fill="${f}" ${x}/>`,c=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`,e=(x,y,a,b,f,t=0)=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}" transform="rotate(${t} ${x} ${y})"/>`;
+const eye=(x,y,r,i='#1d1210')=>c(x,y,r,i)+(i=='#1d1210'?'':c(x+1,y,r*.55,'#1d1210'))+c(x-r*.3,y-r*.35,r*.28,'#fff');
+const line=(d,s,w)=>`<path d="${d}" fill="none" stroke="${s}" stroke-width="${w}" stroke-linecap="round"/>`;
+const hills=(a,b)=>p('M0 300C80 240 150 290 220 270S350 220 400 260V440H0Z',a)+p('M0 370C90 320 180 370 260 345S360 330 400 345V440H0Z',b);
+const branch=(f='#6b3f22')=>p('M0 404C120 388 260 412 400 384V420C260 440 120 420 0 436Z',f)+line('M10 410C130 396 260 418 390 394','#ffffff40',5);
+const feet=f=>[165,190,222,247].map(x=>e(x,403,9,17,f)).join('');
+const BODY='M104 402C84 290 118 214 202 214C290 214 318 300 292 402C260 424 140 424 104 402Z',SH='M292 402C318 300 290 214 224 216C270 280 262 350 204 418C240 418 272 414 292 402Z';
+const wing=(f,s)=>p('M112 276C86 340 96 400 130 436C176 400 192 330 168 272C152 252 126 252 112 276Z',f)+line('M118 330C136 340 156 336 172 322M116 366C134 376 152 370 166 356',s,5);
+const A={
+bruce:()=>c(318,92,46,'#fff3b8')+hills('#48a99b','#26806f')+
+ p('M176 380L150 440H212L222 390Z','#f3bd17')+p(BODY,'#ffdc33')+p(SH,'#f6c219')+wing('#ffe975','#eab70f')+
+ p('M176 104C150 70 140 38 104 14C104 60 122 96 160 128Z','#f6c219')+p('M190 100C176 60 176 26 150 -4C134 40 144 84 170 122Z','#ffe34d')+p('M208 102C204 68 214 40 202 10C174 40 168 80 184 116Z','#fff08a')+
+ c(202,172,78,'#ffe34d')+p('M250 111A78 78 0 0 1 170 243C230 236 264 180 250 111Z','#f9cc22')+
+ c(184,200,25,'#f4632a')+c(179,195,14,'#ff8547')+eye(226,158,13)+
+ p('M262 160C292 160 300 186 286 214C276 206 262 204 254 200C248 184 250 166 262 160Z','#d9a08c')+p('M256 200C266 203 276 206 280 212C272 222 258 218 254 208Z','#b57a68')+c(264,170,3,'#8a5546')+
+ branch()+feet('#e2a08c'),
+arara:()=>c(80,90,52,'#ffe08a')+hills('#e2702a','#b74c1c')+
+ p('M120 380L96 440H170L190 400Z','#12309a')+p(BODY,'#2257e0')+p(SH,'#1a43b8')+wing('#3b74f5','#1a43b8')+
+ p('M116 176C112 96 170 74 214 80C276 88 290 140 278 196C268 246 130 258 116 176Z','#2a62ec')+
+ p('M236 122C300 104 336 150 322 214C314 244 304 256 292 264C294 236 280 220 244 212C226 190 222 142 236 122Z','#241d2b')+line('M252 134C284 126 306 148 308 180','#5b5068',7)+p('M236 206C258 212 276 220 280 238C262 254 234 240 228 220Z','#17121c')+
+ p('M232 200C222 214 226 238 244 246C236 230 238 216 244 208Z','#ffd21f')+c(204,142,25,'#ffd21f')+eye(204,142,14)+branch()+feet('#3d3545'),
+tucano:()=>c(330,70,40,'#f7f1a0')+hills('#3e9a4a','#23713a')+e(50,130,90,24,'#23713a',-38)+e(20,200,90,22,'#1b5c2f',-20)+
+ p('M130 380L118 440H186L196 400Z','#0f0d14')+p(BODY,'#26222e')+p(SH,'#15121a')+wing('#3a3445','#15121a')+p('M150 236C140 170 250 150 256 220C262 300 176 312 150 236Z','#fffbe9')+
+ p('M104 170C104 100 150 78 190 82C240 86 252 130 244 172C200 170 180 190 160 240C120 236 104 210 104 170Z','#26222e')+
+ p('M222 108C300 84 384 116 394 196C396 212 388 216 380 208C346 186 280 190 232 194C214 170 212 130 222 108Z','#ff9a1f')+p('M222 108C300 84 384 116 394 196C360 150 290 134 226 134Z','#ffc04a')+p('M348 134C378 150 392 172 394 196C396 212 388 216 380 208C368 200 356 196 344 193C354 176 354 154 348 134Z','#1a1420')+p('M224 180C270 184 320 180 372 202C320 214 260 220 230 206Z','#e0701a')+
+ c(186,142,23,'#2f8ff0')+eye(186,142,13)+branch()+feet('#4a86c8'),
+coruja:()=>c(310,84,44,'#fff6cf')+c(328,74,40,'#1c4a5c')+[[60,60],[120,30],[40,150],[230,40],[370,180]].map(a=>c(a[0],a[1],3,'#fff')).join('')+hills('#133a4a','#0c2935')+
+ p('M88 402C70 260 110 190 200 190S330 260 312 402C270 426 130 426 88 402Z','#8f5b34')+p('M132 404C122 300 150 250 200 250S278 300 268 404C240 416 160 416 132 404Z','#ecc99a')+[290,322,354].map((y,i)=>[160,187,214,241].map(x=>p(`M${x-8+i%2*6} ${y}q8 14 16 0`,'#8f5b34')).join('')).join('')+
+ p('M88 402C72 320 80 260 110 232C140 290 136 360 118 414Z','#6f4324')+p('M312 402C328 320 320 260 290 232C260 290 264 360 282 414Z','#5c361c')+
+ p('M96 176C92 130 86 100 92 66C128 78 140 92 200 92S272 78 308 66C314 100 308 130 304 176C300 240 250 256 200 256S100 240 96 176Z','#a56c40')+c(155,170,48,'#f3dab4')+c(245,170,48,'#f3dab4')+
+ eye(157,170,31,'#ffc41f')+eye(243,170,31,'#ffc41f')+p('M200 182C216 190 214 214 200 230C186 214 184 190 200 182Z','#3a2a22')+line('M112 118C132 116 156 122 176 138M288 118C268 116 244 122 224 138','#5c361c',11)+branch('#4a2c1a')+feet('#d9a441'),
+flamingo:()=>c(90,96,54,'#fff2c4')+p('M0 330H400V440H0Z','#1f94a5')+line('M30 370H120M260 400H370M280 356H340','#7fd3da',6)+p('M0 332C40 280 30 240 22 200C50 240 56 290 60 332ZM340 332C350 280 370 250 390 220C390 270 380 310 376 332Z','#2f8f5d')+
+ line('M190 350V440M226 350V440','#d94a78',11)+p('M70 330C70 262 130 236 190 250C260 262 290 300 276 336C250 380 110 390 70 330Z','#ff8fb0')+p('M70 330C90 270 150 260 220 290C200 350 110 366 70 330Z','#ff6d98')+line('M92 324C130 330 170 322 204 300M104 344C136 348 160 342 182 332','#e04c7c',6)+
+ line('M250 300C330 270 310 200 256 180C196 158 178 116 214 88','#ff8fb0',38)+line('M262 292C322 266 306 214 262 196','#f0719a',10)+c(228,90,38,'#ff9dba')+
+ p('M252 66C290 70 314 96 306 146C286 146 270 124 246 116C240 98 242 78 252 66Z','#fff0e4')+p('M300 104C310 116 310 134 306 146C292 146 282 138 272 130C286 126 296 116 300 104Z','#241a20')+eye(232,82,9,'#ffd21f'),
+pinguim:()=>c(320,80,36,'#fff')+p('M0 300L70 220L120 270L190 200L280 290L340 230L400 290V440H0Z','#b8e6f5')+p('M190 200L280 290H210ZM70 220L120 270L90 300Z','#8accE4')+p('M0 350C130 330 270 330 400 350V440H0Z','#fff')+e(210,414,130,16,'#c5e4ef')+
+ e(160,410,38,14,'#ff9a1f')+e(244,410,38,14,'#ff9a1f')+p('M108 260C60 300 50 340 60 366C90 350 110 330 122 306ZM294 260C342 300 352 340 342 366C312 350 292 330 280 306Z','#1c2436')+
+ p('M100 300C100 160 130 74 202 74S304 160 304 300C304 380 270 412 202 412S100 380 100 300Z','#2a3550')+p('M130 308C130 250 150 220 202 220S274 250 274 308C274 376 250 404 202 404S130 376 130 308Z','#fff')+p('M202 160C172 120 126 146 138 190C146 228 180 232 202 232S258 228 266 190C278 146 232 120 202 160Z','#fff')+
+ eye(168,172,11)+eye(236,172,11)+p('M180 190Q202 176 224 190Q214 214 202 216Q190 214 180 190Z','#ff9a1f')+p('M124 232C160 262 244 262 280 232L284 258C240 290 164 290 120 258Z','#e8432a')+p('M232 268L270 262L276 340H240Z','#c92e17'),
+pombo:()=>c(80,80,40,'#fff1cf')+p('M0 210H70V160H140V250H190V120H270V230H320V180H400V440H0Z','#c98a86')+[[20,230],[44,230],[90,184],[90,220],[210,150],[238,150],[210,190],[340,210],[368,210]].map(a=>`<rect x="${a[0]}" y="${a[1]}" width="14" height="20" fill="#ffe2a0"/>`).join('')+
+ p('M96 370L30 420L60 440H150Z','#525d70')+p(BODY,'#8a97ab')+p(SH,'#6f7c92')+wing('#a9b5c6','#434d5e')+p('M138 250C130 200 146 170 200 170S270 200 278 262C240 296 170 292 138 250Z','#3f9b7c')+p('M140 262C180 296 240 292 279 262C284 290 270 312 214 312C160 312 140 290 140 262Z','#8c5fa8')+
+ c(204,150,62,'#7d8aa0')+p('M242 101A62 62 0 0 1 200 212C240 200 256 150 242 101Z','#67748a')+p('M254 146C284 146 306 160 312 172C292 178 266 178 252 172Z','#3b3440')+e(258,148,14,10,'#f6f2ea')+eye(222,136,15,'#ff7a1f')+p('M0 404H400V440H0Z','#5a4a55')+feet('#e2566a'),
+galo:()=>c(200,220,150,'#ffd76a')+hills('#c9702c','#7e3f1d')+
+ p('M110 330C40 330 0 260 20 190C50 220 70 230 90 232C60 190 70 150 96 130C110 200 150 250 160 300Z','#1d5a4c')+p('M120 330C70 300 50 250 60 210C90 260 130 270 150 300Z','#2f8a70')+p(BODY,'#c8461f')+p(SH,'#a03415')+wing('#7a2712','#4f1609')+
+ p('M150 110C120 190 110 250 116 300L146 280L160 316L188 286L212 320L234 286L264 306C280 250 262 170 250 110Z','#f2a52b')+line('M160 180L150 250M190 190L188 262M222 190L230 262','#c9741a',6)+
+ p('M136 104C120 70 130 40 150 50C152 20 180 14 188 40C200 10 228 16 226 46C250 34 262 60 246 96Z','#e3281f')+c(200,136,58,'#f7b53a')+p('M248 118L304 142L250 160Z','#ffe08a')+p('M250 142L304 142L250 160Z','#e0a93c')+p('M236 160C262 170 262 226 240 232C218 226 216 176 236 160Z','#e3281f')+e(218,130,26,20,'#e3281f')+eye(220,128,12,'#ffd21f')+feet('#e0a93c')+p('M0 410H400V440H0Z','#5a2c14')+[30,150,270].map(x=>`<rect x="${x}" y="396" width="70" height="44" rx="6" fill="#8a5a34"/>`).join(''),
+urubu:()=>c(300,120,70,'#ffb35c')+p('M0 340C100 300 180 340 260 316S360 300 400 316V440H0Z','#5e1f2c')+line('M50 440V260M50 320L16 280M50 300L90 250','#3b1220',12)+
+ p('M80 402C40 280 90 200 200 208C320 200 360 280 318 402C270 426 130 426 80 402Z','#29232b')+p('M318 402C360 280 320 206 236 206C290 270 270 360 210 420C260 420 300 414 318 402Z','#1a151c')+line('M110 300C130 350 130 380 124 404M150 310C164 350 164 384 158 410','#443b48',8)+
+ p('M122 236C130 196 160 186 200 186S276 196 284 236C260 250 262 226 240 252C230 232 214 236 202 256C190 236 172 234 162 252C146 228 140 250 122 236Z','#3d3541')+
+ p('M160 220C150 170 140 88 206 84C262 82 266 130 256 160C250 184 246 200 250 220Z','#8d8290')+line('M168 196C190 206 220 206 244 196M166 178C184 186 200 186 216 182M176 108C190 98 208 96 222 100','#665b6b',5)+
+ p('M250 118C290 114 320 130 318 168C306 164 296 156 252 156Z','#efe2cc')+p('M300 130C314 136 320 150 318 168C308 164 300 158 290 156C300 150 302 140 300 130Z','#b9a68b')+eye(224,130,12)+line('M206 112L240 118','#4d4452',7)+branch('#3b1220')+feet('#b9a68b'),
+bemtevi:()=>c(70,80,44,'#fff6c8')+e(290,90,60,20,'#fff')+e(330,76,40,20,'#fff')+hills('#5cb85a','#378a41')+
+ p('M150 390L130 440H190L206 400Z','#6b4526')+p(BODY,'#ffd91f')+p(SH,'#efba12')+wing('#94643a','#5f3d20')+c(204,168,76,'#fff')+p('M128 166C118 120 156 86 204 88C250 88 280 120 278 150C240 122 170 124 128 166Z','#2a1d18')+p('M176 98C190 82 214 82 230 98C216 110 190 110 176 98Z','#ffd91f')+
+ p('M128 178C160 142 240 146 280 166C276 192 260 200 230 196C190 196 160 214 140 212C132 202 128 190 128 178Z','#2a1d18')+p('M140 212C170 226 240 226 270 200C262 240 230 252 200 250C168 248 146 232 140 212Z','#fff')+p('M270 154L334 172L270 188Z','#17110f')+line('M276 162L312 171','#5a4a44',4)+eye(234,170,10,'#8a5a34')+c(230,166,3,'#fff')+branch()+feet('#2a1d18'),
+beija:()=>c(330,340,70,'#ff5a7a')+[0,72,144,216,288].map(t=>`<g transform="rotate(${t} 356 300)">${e(356,250,28,46,'#ff3d68')}</g>`).join('')+c(356,300,24,'#ffd21f')+line('M356 330C350 380 340 410 330 440','#1f7a48',12)+e(300,410,50,16,'#2f9a5c',20)+
+ p('M150 230C90 190 50 120 60 30C120 60 176 130 200 210Z','#bdf0e0')+line('M80 60C100 120 140 180 180 216M66 100C90 150 120 190 160 220','#6fc4b0',6)+
+ p('M110 300C70 340 50 380 40 430L84 390L90 436L130 372L160 330Z','#0e6a5c')+p('M200 160C130 180 90 250 100 330C170 350 240 290 256 210Z','#17a673')+p('M256 210C240 290 170 350 100 330C160 310 210 260 220 200Z','#e9f7e4')+c(228,166,48,'#1fc088')+p('M196 200C214 226 256 224 272 186C256 190 220 190 196 200Z','#e0307a')+line('M270 172C300 196 326 236 344 280','#241d2b',7)+eye(238,156,10)+p('M186 226C140 210 100 230 70 280C130 300 190 280 214 246Z','#8fdcc6')
+};
+const pic=(id,z)=>`<svg viewBox="${z?'95 60 220 220':'0 0 400 440'}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect x="-400" y="-400" width="1200" height="1240" fill="${B[id].s}"/>${A[id]()}</svg>`;
+/* ---------- perfis. s céu, k painel, l curte de volta, w assobio [Hz inicial, Hz final, s] ---------- */
+const L=[
+{id:'bruce',n:'Bruce',a:3,sp:'Calopsita amarela',d:'no ombro mais próximo',s:'#5fd0d6',k:'#a84a08',l:1,b:'Topete pra cima é interesse. Topete pra baixo é drama. Aceito cafuné na nuca, só na nuca.',q:'Alguém com ombro firme e chaveiro brilhante',t:'Assobiar pro micro-ondas',g:'O próprio reflexo no espelho',
+ w:[[1500,2300,.16],[2300,1700,.14],[1700,2600,.24],[2100,2100,.1],[2600,1900,.3]],o:'piu. vi seu perfil e meu topete subiu sozinho, que vergonha',
+ r:{oi:'oi oi oi oi oi! desculpa, quando eu aprendo uma palavra eu repito',comida:'painço. mas se você abrir um pacote de qualquer coisa eu apareço voando',sair:'bora! eu vou no seu ombro. só aviso que no ombro acontecem acidentes',amor:'para que minhas bochechas já são laranja de natureza',cor:'amarelo da crista ao rabo. minha mãe diz que eu sou um raio de sol, meu irmão diz marca-texto',tudo:'tudo ótimo, hoje já gritei com o aspirador e ganhei',tchau:'não vai não!! vou gritar até você voltar pro cômodo',cafune:'*abaixa a cabeça e ergue as peninhas da nuca* pode começar',ruim:'bico fechado e topete baixo. to magoado. dura uns 4 minutos'},
+ f:['conta mais, to com o topete em pé aqui','espera, passou um passarinho igualzinho a mim no espelho. gatíssimo','você tem chaveiro? não é interesse. é só pra saber','hmm. e isso aí dá pra roer?','eu ia responder algo profundo mas vi uma semente','você é legal. já escolhi qual botão da sua camisa vou arrancar']},
+{id:'pombo',n:'Cláudio',a:5,sp:'Pombo urbano',d:'na praça, sempre',s:'#f6b8a0',k:'#454f66',l:1,b:'Empreendedor do ramo de migalhas. Conheço todos os terminais de ônibus da cidade.',q:'Parceria séria para dividir um pão',t:'Não sair da frente do carro',g:'Pipoca derrubada',w:[[330,280,.3],[280,350,.35],[350,260,.45]],o:'e aí, gata ou gato, não sei, só vi que você tem cara de quem derruba farelo',
+ r:{oi:'pruuu. opa. tudo na paz?',comida:'pão francês de ontem. o de hoje eu deixo pros turistas',sair:'conheço uma lanchonete com mesa na calçada. a gente não senta, a gente fica embaixo',amor:'pruuu. se quiser eu ando em círculo estufado pra você ver',tudo:'correria, né. três praças pra atender hoje',tchau:'falou! qualquer coisa to no fio de sempre',ruim:'já ouvi pior da senhora do 302'},f:['rapaz, isso me lembra um caso na rodoviária','entendi. e pão, tem?','concordo balançando a cabeça, que é como eu ando também','anotei aqui numa estátua']},
+{id:'tucano',n:'Valdir',a:7,sp:'Tucano-toco',d:'a 3 árvores daqui',s:'#8fd8b0',k:'#17613a',l:1,b:'Sim, é de verdade. Sim, é leve. Não, você não pode segurar.',q:'Quem me olhe nos olhos, não no bico',t:'Jogar fruta pro alto e pegar',g:'Espaços apertados',w:[[620,480,.18],[600,460,.18],[640,470,.2],[600,440,.25]],o:'antes que pergunte: 20 centímetros. de bico.',
+ r:{oi:'olá! cuidado com a cabeça quando eu virar',comida:'mamão. jogo pra cima e pego no ar, é praticamente um show',sair:'topo, mas tem que ser lugar aberto. da última vez derrubei um lustre',amor:'obrigado. é o bico, né? sempre é o bico',cor:'preto, branco e laranja. combino com qualquer galho',tudo:'tudo certo, só com um pouco de torcicolo',tchau:'até mais! vou virar devagar',ruim:'olha, meu bico é grande mas meu coração também'},f:['interessante. vou pensar nisso enquanto equilibro uma goiaba','meus olhos ficam aqui em cima, tá?','isso me deixou de bico aberto, e olha que é muito bico']},
+{id:'arara',n:'Jurema',a:22,sp:'Arara-azul',d:'no Pantanal',s:'#ffb455',k:'#17378f',l:0,b:'Sou de casar. Literalmente, é para a vida toda. Só perfis sérios.',q:'Um amor eterno e um coco para abrir',t:'Quebrar o que ninguém quebra',g:'Fofoca em dupla',w:[[900,700,.25],[1000,650,.3],[950,600,.35]],o:'você deu um voo rasante por mim. isso, na minha espécie, é praticamente noivado',
+ r:{oi:'olá. já vou perguntando: você quer filhotes?',comida:'coco de acuri. eu abro, você assiste',sair:'claro. podemos ver ocos de árvore para morar',amor:'eu também. já avisei minha mãe',tudo:'melhor agora que somos um casal',tchau:'como assim tchau? é para a vida toda',ruim:'nossa primeira briga! vou lembrar por 40 anos'},f:['anotado para os votos do casamento','minha irmã já gosta de você','prefere oco virado pro norte ou pro sul?']},
+{id:'coruja',n:'Minerva',a:9,sp:'Corujinha-do-mato',d:'acordada às 3h',s:'#1c4a5c',k:'#54301a',l:1,b:'Só respondo de madrugada. Giro a cabeça 270 graus para fugir de assunto chato.',q:'Conversas longas e silêncio confortável',t:'Encarar sem piscar',g:'Gente que ronca',w:[[420,400,.4],[1,1,.2],[430,380,.2],[430,360,.6]],o:'percebi você antes de você me perceber. não é estranho, é minha profissão',
+ r:{oi:'boa noite. para mim é sempre boa noite',comida:'prefiro não contar no primeiro encontro. era pequeno e corria',sair:'conheço um galho ótimo. abre às duas da manhã',amor:'*pisca um olho de cada vez* registrado',tudo:'com sono. são só dez da manhã',tchau:'eu ainda estarei olhando. com carinho',ruim:'virei a cabeça para o outro lado. o corpo continua aqui'},f:['uuuh. e como isso faz você se sentir?','li algo sobre isso. ou comi, não lembro','continue. eu ouço até o que você não disse']},
+{id:'beija',n:'Zuzu',a:2,sp:'Beija-flor-tesoura',d:'aqui, não, ali, não, aqui',s:'#ffd9a8',k:'#0b6350',l:0,b:'oi tudo bem tchau. 80 batidas de asa por segundo e nenhuma reunião a menos.',q:'Alguém que acompanhe',t:'Voar de ré',g:'Água com açúcar',w:[[3200,4200,.05],[4200,3300,.05],[3300,4400,.05],[4300,3200,.05],[3200,4500,.08]],o:'oioioi vi seu voo rasante gostei muito preciso ir já voltei oi',
+ r:{oi:'oi! tchau! oi!',comida:'néctar néctar néctar. 5 calorias por minuto ou eu desligo',sair:'bora agora? já fui. já voltei. foi ótimo',amor:'meu coração bate 1200 vezes por minuto mas agora foi 1201',tudo:'tudotudotudo e você? que bom!',tchau:'tchau! oi de novo!',ruim:'nem deu tempo de ficar triste'},f:['simsimsim','li rápido, adorei, próxima flor','você digita tão devagar, que relaxante']},
+{id:'pinguim',n:'Túlio',a:6,sp:'Pinguim-de-magalhães',d:'veio com a corrente',s:'#63bfe0',k:'#1f2c4a',l:1,b:'Chego sempre de traje social. Já tenho a pedrinha, só falta você.',q:'Quem ache bonito o meu andar',t:'Escorregar de barriga',g:'Calor acima de 12 graus',w:[[380,520,.3],[520,360,.4],[380,540,.5]],o:'oi. separei uma pedrinha pra você. é a mais lisa da praia inteira',
+ r:{oi:'olá! desculpa a formalidade, é que eu nasci de terno',comida:'anchova. bem gelada, sem cerimônia',sair:'praia! mas a fria. levo o cachecol',amor:'toma a pedrinha. agora é oficial',tudo:'fresquinho, obrigado por perguntar',tchau:'vou indo então. vai demorar um pouco, eu ando devagar',ruim:'gelou o clima. o que pra mim é bom, na verdade'},f:['achei essa conversa mais lisa que a pedrinha','posso escorregar até aí?','não voo, mas com você quase']},
+{id:'flamingo',n:'Rosana',a:14,sp:'Flamingo',d:'na lagoa rasa',s:'#a9e3e2',k:'#a32250',l:0,b:'Equilibrada, em uma perna só. A cor é natural: é camarão.',q:'Alguém que combine com pôr do sol',t:'Ioga involuntária',g:'Camarão, óbvio',w:[[500,420,.2],[520,400,.2],[480,390,.3]],o:'um voo rasante? que ousadia. quase apoiei a outra perna',
+ r:{oi:'oi, querido ser. me encontrou no meu melhor ângulo',comida:'camarão. é dieta e maquiagem ao mesmo tempo',sair:'só se for à beira d\'água e com luz boa',amor:'fiquei rosa. ah não, eu já era',cor:'rosa coral, puxado pro crustáceo',tudo:'em equilíbrio, como sempre',tchau:'beijos. não vou acenar, senão caio',ruim:'respirei fundo e troquei de perna'},f:['que energia. respira comigo','isso merece uma foto na lagoa','depende. é com qual perna?']},
+{id:'galo',n:'Adalberto',a:4,sp:'Galo caipira',d:'no quintal do vizinho',s:'#ff9d5c',k:'#8a2412',l:1,b:'Acordo às 4h30 e acordo você também. Pontual, intenso, um pouco alto.',q:'Quem durma cedo. Bem cedo',t:'Avisar que amanheceu',g:'Milho e a própria voz',w:[[700,900,.15],[900,1000,.15],[1000,1250,.3],[1250,650,.6]],o:'BOM DIA. são que horas aí? não importa. BOM DIA',
+ r:{oi:'BOM DIA!!!',comida:'MILHO. desculpa, milho',sair:'te busco às 4h30. já vou estar gritando mesmo',amor:'vou anunciar isso pro bairro inteiro amanhã cedo',tudo:'DISPOSTO!',tchau:'boa noite, são 18h, passou da minha hora',ruim:'vou cantar bem embaixo da sua janela agora'},f:['CONCORDO','falei baixo dessa vez, reparou?','isso me lembra que daqui a pouco amanhece']},
+{id:'bemtevi',n:'Bento',a:3,sp:'Bem-te-vi',d:'no fio da sua rua',s:'#6ec6f2',k:'#6d431c',l:1,b:'Bem te vi. Bem te vi ontem também. Sei a que horas você sai pra trabalhar.',q:'Alguém para observar junto a rua',t:'Saber de tudo',g:'Fofoca fresca',w:[[2300,2500,.18],[2500,2300,.12],[2900,2000,.45]],o:'bem te vi! te vi mesmo, no mercado, terça',
+ r:{oi:'bem te vi chegando!',comida:'inseto, fruta, ração do cachorro do 15. não conta pra ele',sair:'pode ser no fio da esquina, dá pra ver tudo de lá',amor:'eu vi que você ia dizer isso',tudo:'tudo, e com você também que eu vi',tchau:'vai lá, eu te acompanho daqui',ruim:'vi. e o bairro todo vai saber'},f:['isso eu já sabia, a vizinha me contou','sério? não conto pra ninguém. só pra rua','vi aqui de cima. continua']},
+{id:'urubu',n:'Morgana',a:11,sp:'Urubu-de-cabeça-preta',d:'circulando sobre você',s:'#e8563f',k:'#33202e',l:1,b:'Gótica antes de ser moda. Calma, só estou circulando porque te achei interessante.',q:'Alguém cheio de vida. Por enquanto',t:'Planar horas sem bater asa',g:'Comida bem passada. Do ponto',w:[[160,120,.5],[1,1,.1],[150,100,.7]],o:'oi. você está se sentindo bem? pergunto por educação, não por fome',
+ r:{oi:'saudações, criatura ainda quente',comida:'não gosto de desperdício. fica por aí essa resposta',sair:'conheço uma estrada linda. muito movimento',amor:'até que a morte nos una',cor:'preto. o dia que inventarem algo mais escuro eu troco',tudo:'tudo passando. como tudo na vida',tchau:'todo mundo volta pra mim um dia',ruim:'gostei. tem um cheirinho de fim'},f:['que mórbido. continua','vou refletir sobre isso em círculos','você tem hidratado bem? não por mim, claro']}
+];
+const B=Object.fromEntries(L.map(b=>[b.id,b]));
+const IN=[['canta',/\b(cant\w*|assobi\w*|musica|som|piu)\b/],['cafune',/\b(cafune|carinho|nuca)\b/],['ruim',/\b(feio|feia|chat[oa]|burr[oa]|odeio|idiota|horrivel)\b/],['sair',/\b(sair|encontro|encontrar|bora|vamos|cinema|jantar|date|role|passear)\b/],['comida',/\b(comida|comer|come|fome|gosta de comer|lanche|semente|painco|pao)\b/],['cor',/\b(cor|amarel\w*|pena|penas|topete)\b/],['amor',/\b(amo|amor|lind[oa]|gat[oa]|fof[oa]|beijo|namora\w*|casa\w*|gostei|bonit[oa]|apaixon\w*)\b/],['tchau',/\b(tchau|flw|falou|adeus|ate mais|ate logo|fui|boa noite)\b/],['tudo',/\b(tudo bem|tudo bom|como vai|como voce|como vc|como ta|beleza|blz)\b/],['oi',/\b(o+i+e*|ola|opa|eai|e ai|bom dia|boa tarde|hey|hello)\b/]];
+const Q=['Oi, tudo bem?','Canta pra mim?','O que você gosta de comer?','Bora sair?','Você é uma graça, que lindo'];
+/* ---------- estado ---------- */
+const KEY='bicou1',fresh=()=>({seen:{},hist:[],m:{},un:{},v:'deck',cur:null,dr:{},fi:{}});
+let S=fresh();
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.m)S={...fresh(),...s}}catch(x){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(x){}};
+const typing={};let busy=false,tt,card=null;
+const toast=t=>{$('toast').textContent=t;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,2600)};
+const queue=()=>L.filter(b=>!S.seen[b.id]);
+/* ---------- baralho ---------- */
+const mk=(b,u)=>{const d=document.createElement('article');d.className='card'+(u?' under':'');d.style.background=b.k;if(u)d.inert=true;
+ d.innerHTML=`<div class="art">${pic(b.id)}</div><div class="info"><h2>${b.n}, ${b.a}</h2><p><b>${b.sp}</b>, ${b.d}</p><p class="bio">${b.b}</p><button>Ver perfil</button></div><span class="stamp yes">Biquei!</span><span class="stamp no">Voa, vai</span><span class="stamp sup">Voo rasante</span>`;return d};
+function deck(){const q=queue(),s=$('stack');s.innerHTML='';card=null;
+ if(!q.length)s.innerHTML=`<div class="end"><h2>Acabaram os pássaros</h2><p>Todo mundo do bando já passou por aqui. Quer dar outra chance a quem ficou para trás?</p><button class="btn" id="again">Rever o bando</button></div>`,$('again').onclick=()=>{for(const k in S.seen)if(S.seen[k]!='m')delete S.seen[k];S.hist=[];save();deck();if(!queue().length)toast('Você deu match com o bando inteiro!')};
+ else{if(q[1])s.append(mk(q[1],1));card=mk(q[0]);s.append(card);drag(card,q[0])}
+ for(const i of['nope','like','super'])$(i).disabled=!q.length;$('undo').disabled=!S.hist.length}
+function drag(d,b){let x0,y0,on=false,dx=0,dy=0,mv=false;const st=d.querySelectorAll('.stamp');
+ d.onpointerdown=v=>{if(busy||v.button||on)return;on=true;mv=false;dx=dy=0;x0=v.clientX;y0=v.clientY;d.classList.remove('back')};
+ d.onpointermove=v=>{if(!on)return;dx=v.clientX-x0;dy=v.clientY-y0;if(!mv&&Math.hypot(dx,dy)>8){mv=true;d.setPointerCapture(v.pointerId)}if(!mv)return;
+  d.style.transform=`translate(${dx}px,${dy}px) rotate(${dx/18}deg)`;const up=dy<-60&&-dy>Math.abs(dx)*1.3;st[0].style.opacity=up?0:Math.max(0,dx/90);st[1].style.opacity=up?0:Math.max(0,-dx/90);st[2].style.opacity=up?1:0};
+ const end=()=>{if(!on)return;on=false;if(!mv)return;if(dy<-120&&-dy>Math.abs(dx)*1.3)go('super');else if(Math.abs(dx)>95)go(dx>0?'like':'nope');else{d.classList.add('back');d.style.transform='';st.forEach(s=>s.style.opacity=0)}};
+ d.onpointerup=end;d.onpointercancel=()=>{dx=dy=0;end()};
+ d.onclick=()=>{if(!mv&&!busy)profile(b,true)}}
+function go(k){const b=queue()[0];if(!b||busy||!card)return;busy=true;const d=card,W=innerWidth;
+ d.querySelectorAll('.stamp')[{like:0,nope:1,super:2}[k]].style.opacity=1;d.classList.remove('back');d.offsetWidth;d.classList.add('fly');
+ d.style.transform=k=='super'?`translateY(-${innerHeight}px)`:`translate(${k=='like'?W:-W}px,40px) rotate(${k=='like'?28:-28}deg)`;
+ setTimeout(()=>{busy=false;const m=k!='nope'&&(b.l||k=='super');S.seen[b.id]=m?'m':'n';
+  if(m){S.m[b.id]=[{t:b.o}];S.un[b.id]=1;S.hist=[];$('ma').innerHTML=pic(b.id);$('mp').textContent=`${b.n} também gostou de você. O primeiro piu já chegou.`;$('match').b=b.id;$('match').showModal()}
+  else{S.hist.push(b.id);if(k=='like')toast(`${b.n} não bicou de volta. Tente um voo rasante`)}
+  save();deck();list()},340)}
+function profile(b,act){$('pa').innerHTML=pic(b.id);$('pb').innerHTML=`<h2>${b.n}, ${b.a}</h2><p><b>${b.sp}</b>, ${b.d}<br>${b.b}</p><dl><div><dt>Procura</dt><dd>${b.q}</dd></div><div><dt>Talento</dt><dd>${b.t}</dd></div><div><dt>Ponto fraco</dt><dd>${b.g}</dd></div></dl><button class="btn alt" id="pc">Fechar</button> ${act?'<button class="btn" id="pl">Curtir</button>':''}`;
+ $('prof').setAttribute('aria-label','Perfil de '+b.n);$('pc').onclick=()=>$('prof').close();if(act)$('pl').onclick=()=>{$('prof').close();go('like')};$('prof').showModal();$('prof').scrollTop=0}
+$('undo').onclick=()=>{if(busy)return;const i=S.hist.pop();if(i){delete S.seen[i];/* volta para o topo */L.sort((a,b)=>(b.id==i)-(a.id==i));save();deck()}};
+for(const i of['nope','like','super'])$(i).onclick=()=>go(i);
+$('mgo').onclick=()=>{$('match').close();open($('match').b)};$('mno').onclick=()=>$('match').close();
+addEventListener('keydown',v=>{if(S.v!='deck'||document.querySelector('dialog[open]')||v.repeat)return;const k={ArrowLeft:'nope',ArrowRight:'like',ArrowUp:'super'}[v.key];if(k){v.preventDefault();go(k)}});
+/* ---------- lista e chat ---------- */
+function list(){const ids=Object.keys(S.m).sort((a,b)=>(S.m[b].at(-1).h||0)-(S.m[a].at(-1).h||0)),r=$('rows');r.innerHTML='';$('none').hidden=!!ids.length;
+ for(const i of ids){const m=S.m[i].at(-1),w=document.createElement('button');w.className='row'+(S.v=='chat'&&S.cur==i?' on':'');w.innerHTML=`<span class="av">${pic(i,1)}</span><span><b>${B[i].n}</b><i></i></span>${S.un[i]?`<span class="n" aria-label="não lidas">${S.un[i]}</span>`:''}`;w.querySelector('i').textContent=typing[i]?'digitando com o bico…':(m.me?'Você: ':'')+m.t;w.onclick=()=>open(i);r.append(w)}
+ const n=Object.values(S.un).reduce((a,b)=>a+b,0);$('tabn').hidden=!n||S.v!='deck';$('tabn').textContent=n}
+function view(v){S.v=v;$('deck').hidden=v!='deck'&&!(v=='list'&&innerWidth>=680);$('list').hidden=v!='list';$('chat').hidden=v!='chat';$('tabt').textContent=v=='deck'?'Conversas':'Voltar aos pássaros';$('tab').classList.toggle('w',v!='chat');save();list()}
+$('tab').onclick=()=>view(S.v=='deck'?'list':'deck');$('backc').onclick=()=>view(innerWidth>=680?'deck':'list');
+addEventListener('resize',()=>{$('deck').hidden=S.v!='deck'&&!(S.v=='list'&&innerWidth>=680)});
+function open(i){S.cur=i;delete S.un[i];const b=B[i];$('who').innerHTML=`<span class="av">${pic(i,1)}</span><span><b>${b.n}</b><i>${b.sp}</i></span>`;$('who').onclick=()=>profile(b);$('txt').value=S.dr[i]||'';
+ $('bye').textContent='Desfazer match';delete $('bye').dataset.c;$('quick').innerHTML='';for(const q of Q){const x=document.createElement('button');x.textContent=q;x.onclick=()=>send(q);$('quick').append(x)}view('chat');msgs()}
+function msgs(){const i=S.cur,box=$('msgs');box.innerHTML='';for(const m of S.m[i]||[]){const d=document.createElement('div');d.className='m'+(m.me?' me':'');d.textContent=m.t;if(m.w){const x=document.createElement('button');x.textContent='Ouvir '+B[i].n;x.onclick=()=>sing(B[i].w);d.append(x)}box.append(d)}
+ if(typing[i]){const d=document.createElement('div');d.className='m dots';d.innerHTML='<i></i><i></i><i></i>';box.append(d)}box.scrollTop=box.scrollHeight}
+function answer(i,t){const b=B[i],s=t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ for(const[k,re]of IN)if(re.test(s)){if(k=='canta')return{t:i=='bruce'?'ensaiei a semana toda na frente do espelho:':'só porque é você:',w:1};if(b.r[k])return{t:b.r[k]}}
+ const n=S.fi[i]||0;S.fi[i]=n+1;return{t:b.f[n%b.f.length]}}
+function reply(i){if(typing[i])return;typing[i]=1;setTimeout(()=>{delete typing[i];const a=S.m[i];if(!a)return;const my=a.filter(m=>m.me).at(-1);a.push({...answer(i,my.t),h:Date.now()});const on=S.v=='chat'&&S.cur==i;if(!on)S.un[i]=(S.un[i]||0)+1;save();list();if(on)msgs()},i=='beija'?350:1000+Math.random()*900)}
+function send(t){t=t.trim();const i=S.cur;if(!t||!S.m[i])return;S.m[i].push({me:1,t,h:Date.now()});save();reply(i);list();msgs()}
+$('form').onsubmit=v=>{v.preventDefault();const t=$('txt').value;$('txt').value='';delete S.dr[S.cur];send(t)};
+$('txt').oninput=()=>{S.dr[S.cur]=$('txt').value;save()};
+const sure=(x,q,f)=>{const o=x.textContent;x.onclick=()=>{if(x.dataset.c){delete x.dataset.c;x.textContent=o;f()}else{x.dataset.c=1;x.textContent=q;setTimeout(()=>{delete x.dataset.c;x.textContent=o},3000)}}};
+sure($('bye'),'Certeza?',()=>{const i=S.cur;delete S.m[i];delete S.un[i];delete S.dr[i];S.seen[i]='n';view('deck');deck();toast(B[i].n+' voou para outro galho')});
+sure($('reset'),'Apagar matches e conversas?',()=>{S=fresh();L.sort((a,b)=>(b.id=='bruce')-(a.id=='bruce'));view('deck');deck()});
+let ac;function sing(w){try{ac=ac||new(self.AudioContext||self.webkitAudioContext)();ac.resume();let t=ac.currentTime+.05;for(const[a,b,s]of w){if(a>1){const o=ac.createOscillator(),g=ac.createGain();o.type=a<1300?'triangle':'sine';o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(b,t+s);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.22,t+Math.min(.03,s/3));g.gain.exponentialRampToValueAtTime(.0001,t+s);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+s)}t+=s+.04}}catch(x){toast('Seu navegador não deixou tocar o som')}}
+/* ---------- início ---------- */
+deck();if(S.v=='chat'&&S.m[S.cur])open(S.cur);else view(S.v=='list'?'list':'deck');
+for(const i in S.m)if(S.m[i].at(-1).me)reply(i);
+}
+</script>
+</body>
+</html>
