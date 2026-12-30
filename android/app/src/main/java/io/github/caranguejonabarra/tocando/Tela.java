@@ -13,45 +13,66 @@ public class Tela extends Activity {
     static boolean trazida; // o Vigia abriu o app só por causa do bloqueio
     private static boolean visivel;
     private static long saiuEm = -10000;
-    private boolean cheia;
+    private boolean cheia, espiando;
 
     /** Ao apagar a tela, o Android pode esconder o app pouco antes de avisar; por isso a folga. */
     static boolean naFrente(boolean apagou) { return visivel || (apagou && SystemClock.elapsedRealtime() - saiuEm < 1500); }
 
     private final BroadcastReceiver tela = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
-            Pagina.bloqueio(Intent.ACTION_SCREEN_OFF.equals(i.getAction()) || Pagina.trancado(c));
-            if (Intent.ACTION_USER_PRESENT.equals(i.getAction()) && trazida) { trazida = false; moveTaskToBack(true); } // volta para o app de antes
+            if (Intent.ACTION_SCREEN_ON.equals(i.getAction())) { if (visivel) Pagina.revela(); return; }
+            espiando = false;
+            mostraNoBloqueio();
+            boolean apagou = Intent.ACTION_SCREEN_OFF.equals(i.getAction());
+            espera.removeCallbacks(confere);
+            Pagina.bloqueio(apagou || Pagina.trancado(c));
+            if (!apagou) volta();
         }
     };
 
+    private final Handler espera = new Handler(Looper.getMainLooper());
+    /** Ao acender, o Android pode levar um instante para dizer que está bloqueado; só acredita depois de esperar. */
+    private final Runnable confere = () -> {
+        if (!Pagina.acesa(this)) return;
+        boolean t = Pagina.trancado(this);
+        Pagina.bloqueio(t);
+        if (!t) volta();
+    };
+    /** Desbloqueou: se o app só apareceu por causa do bloqueio, volta para o app de antes. */
+    private void volta() { if (trazida) { trazida = false; moveTaskToBack(true); } }
+    private static void abriuPeloIcone(Intent i) { if (i != null && Intent.ACTION_MAIN.equals(i.getAction())) trazida = false; }
+
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        setShowWhenLocked(Vigia.querBloqueio(this));
+        mostraNoBloqueio();
         Pagina.prende(this);
         IntentFilter f = new IntentFilter(Intent.ACTION_SCREEN_OFF);
+        f.addAction(Intent.ACTION_SCREEN_ON);
         f.addAction(Intent.ACTION_USER_PRESENT);
         registerReceiver(tela, f);
-        if (b == null) login(getIntent());
+        if (b == null) { abriuPeloIcone(getIntent()); login(getIntent()); }
     }
 
-    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); login(i); }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); abriuPeloIcone(i); login(i); }
     @Override protected void onStart() { super.onStart(); visivel = true; Pagina.acorda(true); }
     @Override protected void onResume() {
         super.onResume();
-        boolean acesa = Pagina.acesa(this), trancado = Pagina.trancado(this);
-        if (acesa && !trancado) trazida = false;
-        Pagina.bloqueio(trancado || !acesa);
+        if (Pagina.trancado(this) || !Pagina.acesa(this)) Pagina.bloqueio(true);
+        espera.removeCallbacks(confere);
+        espera.postDelayed(confere, 1200);
+        Pagina.revela();
         Vigia.acerta(this);
     }
+    @Override protected void onPause() { if (!Pagina.acesa(this)) { Pagina.bloqueio(true); Pagina.esconde(); } super.onPause(); }
     @Override protected void onStop() {
         visivel = false;
+        if (!Pagina.acesa(this)) Pagina.esconde();
         saiuEm = SystemClock.elapsedRealtime();
         Pagina.acorda(!Pagina.acesa(this) && Vigia.ligado(this) && Vigia.temMusica(this));
         super.onStop();
     }
-    @Override protected void onDestroy() { unregisterReceiver(tela); Pagina.solta(this); super.onDestroy(); }
-    @Override public void onWindowFocusChanged(boolean v) { super.onWindowFocusChanged(v); if (v) barras(); }
+    @Override protected void onDestroy() { espera.removeCallbacks(confere); unregisterReceiver(tela); Pagina.solta(this); super.onDestroy(); }
+    @Override public void onWindowFocusChanged(boolean v) { super.onWindowFocusChanged(v); if (v) { barras(); Pagina.revela(); } }
 
     @Override public void onBackPressed() {
         Pagina.pega(this).evaluateJavascript("!!(window.tocando&&tocando.volta())", r -> { if (!"true".equals(r)) moveTaskToBack(true); });
@@ -80,6 +101,8 @@ public class Tela extends Activity {
             @Override public void onDismissSucceeded() { abre.run(); }
         });
     }
+    void mostraNoBloqueio() { setShowWhenLocked(Vigia.querBloqueio(this) && !espiando); }
+    void espia() { if (Pagina.trancado(this)) { espiando = true; mostraNoBloqueio(); } }
     void desbloqueia() { if (Pagina.trancado(this)) getSystemService(KeyguardManager.class).requestDismissKeyguard(this, null); }
     void mantemAcesa(boolean v) {
         if (v) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);

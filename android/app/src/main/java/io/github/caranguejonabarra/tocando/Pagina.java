@@ -99,6 +99,21 @@ final class Pagina {
     static boolean acesa(Context c) { return c.getSystemService(PowerManager.class).isInteractive(); }
     static void bloqueio(boolean v) { roda("window.tocando&&tocando.bloq(" + v + ")"); }
     static void roda(String js) { if (web != null) web.evaluateJavascript(js, null); }
+    /** Ao apagar, esconde o desenho antigo, para ele não piscar quando a tela acender. */
+    static void esconde() { if (web != null) { web.animate().cancel(); web.setAlpha(.01f); } }
+    /** Mostra a página assim que o desenho novo estiver pronto. */
+    static void revela() {
+        final WebView w = web;
+        if (w == null || w.getAlpha() == 1) return;
+        final long t = SystemClock.elapsedRealtime();
+        final Runnable mostra = () -> {
+            if (w.getAlpha() > .02f || !acesa(app)) return;
+            Log.i("Tocando", "mostrou em " + (SystemClock.elapsedRealtime() - t) + " ms");
+            w.animate().alpha(1).setDuration(120);
+        };
+        w.evaluateJavascript("1", r -> { if (w == web) w.postVisualStateCallback(1, new WebView.VisualStateCallback() { @Override public void onComplete(long id) { mostra.run(); } }); });
+        UI.postDelayed(mostra, 700); // garantia, se o aviso não vier
+    }
     /** A página só dorme quando ninguém está vendo e não há música para o bloqueio. */
     static void acorda(boolean v) { if (web != null) { if (v) { web.onResume(); tenta(); } else web.onPause(); } }
 
@@ -112,7 +127,7 @@ final class Pagina {
         @JavascriptInterface public void noBloqueio(boolean v) {
             UI.post(() -> {
                 Vigia.opcoes(app).edit().putBoolean("noBloqueio", v).apply();
-                if (tela != null) { tela.setShowWhenLocked(v); Vigia.acerta(tela); }
+                if (tela != null) { tela.mostraNoBloqueio(); Vigia.acerta(tela); }
             });
         }
         /** Diz se o app já pode aparecer no bloqueio quando outro app está aberto. */
@@ -126,6 +141,8 @@ final class Pagina {
             });
         }
         private Uri pacote() { return Uri.parse("package:" + app.getPackageName()); }
+        /** Sai da frente e deixa ver o bloqueio normal, até a tela apagar de novo. */
+        @JavascriptInterface public void espia() { naTela(Tela::espia); }
         @JavascriptInterface public void desbloqueia() { naTela(Tela::desbloqueia); }
         /** Salva o cartão na galeria e abre a lista de compartilhar. */
         @JavascriptInterface public void cartao(String b64) {

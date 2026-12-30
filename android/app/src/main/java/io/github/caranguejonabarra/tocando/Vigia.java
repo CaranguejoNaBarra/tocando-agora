@@ -47,7 +47,7 @@ public class Vigia extends Service {
     @Override public int onStartCommand(Intent i, int flags, int id) {
         getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel("vigia", "Tela de bloqueio", NotificationManager.IMPORTANCE_MIN));
         Notification n = new Notification.Builder(this, "vigia").setSmallIcon(R.drawable.nota).setContentTitle("Pronto para a tela de bloqueio")
-            .setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, Tela.class), PendingIntent.FLAG_IMMUTABLE)).build();
+            .setContentIntent(PendingIntent.getActivity(this, 0, new Intent(Intent.ACTION_MAIN).setClass(this, Tela.class), PendingIntent.FLAG_IMMUTABLE)).build();
         if (Build.VERSION.SDK_INT >= 34) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE); else startForeground(1, n);
         return START_STICKY;
     }

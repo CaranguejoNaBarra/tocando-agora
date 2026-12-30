@@ -37,10 +37,17 @@ adb shell input keyevent 224; adb exec-out screencap -p > fotos/5a-assim-que-ace
 adb shell dumpsys window > fotos/janela2.txt
 echo "::notice::outro app: $(grep -E "mCurrentFocus|mFocusedApp|mKeyguardOccluded=" fotos/janela2.txt | tr -s ' ' | tr '\n' '~')"
 { grep -q "mFocusedApp=.*$P" fotos/janela2.txt && grep -q "mKeyguardOccluded=true" fotos/janela2.txt; } || { adb logcat -d | grep -iE "$P|Background activity" | tail -8 | sed 's/^/::error::/'; exit 1; }
+adb shell input swipe 540 700 540 1700 250; sleep 4; adb exec-out screencap -p > fotos/6-puxou-para-baixo.png
+adb shell dumpsys window | grep -q "mKeyguardOccluded=false" || { echo "::error::puxar para baixo nao mostrou o bloqueio normal"; exit 1; }
+adb shell input keyevent 26; sleep 5; adb shell input keyevent 224; sleep 3; adb exec-out screencap -p > fotos/7-voltou.png
+adb shell dumpsys window | grep -q "mKeyguardOccluded=true" || { echo "::error::a musica nao voltou depois de ver o bloqueio normal"; exit 1; }
+echo "::notice::puxar para baixo mostra o bloqueio normal e a musica volta depois"
 destranca; adb shell dumpsys window | grep mFocusedApp > fotos/depois.txt; echo "::notice::ao desbloquear: $(cat fotos/depois.txt)"
 grep -q "com.android.settings" fotos/depois.txt || { echo "::error::nao voltou para o app de antes"; exit 1; }
 adb logcat -d | grep -A12 "FATAL EXCEPTION" | sed 's/^/::error::/'
-adb shell am start -n $P/.Tela; sleep 4
+adb shell am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n $P/.Tela; sleep 4
+echo "::notice::tempo ate mostrar ao acender: $(adb logcat -d -s Tocando:V | grep -o 'mostrou em.*' | tr '\n' '~')"
+adb shell dumpsys window | grep -q "mFocusedApp=.*$P" || { echo "::error::abrir pelo icone nao ficou aberto"; exit 1; }
 # Desliga "Aparecer na tela de bloqueio" no menu e confere se some. As posições dependem do layout, então aqui só avisa.
 adb shell input tap 951 173; sleep 3; adb exec-out screencap -p > fotos/3-menu.png; adb shell input tap 540 1950; sleep 2
 adb shell input keyevent 26; sleep 4; adb shell input keyevent 224; sleep 5; adb exec-out screencap -p > fotos/4-desligado.png
