@@ -115,7 +115,7 @@ class Video {
         if (temSom) mp3(segundos * 190_000L / 8);
         for (Map.Entry<String, JSONObject> s : sons.entrySet()) {
             JSONObject x = s.getValue();
-            if (s.getKey().equals("mp3")) continue; // já é a opção de cima
+            if (s.getKey().equals("mp3") || s.getKey().equals("mp4") && sons.containsKey("m4a")) continue; // repetidos
             int k = (int) Math.round(x.optDouble("abr", x.optDouble("tbr", 0)));
             Opcao o = nova(s.getKey().equals("webm") ? "WebM (Opus)" : s.getKey().toUpperCase(Locale.ROOT), "Só o áudio · original" + (k > 0 ? ", " + k + " kbps" : ""), texto(x, "format_id"), null);
             o.audio = true;
