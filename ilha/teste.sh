@@ -92,8 +92,8 @@ adb shell am start -W -n teste.tocador/.Toca; confere "estado=2 musica=Mar.*escu
 toca pilula; confere "estado=4 .*escudo=true"; adb shell input tap 360 900; confere "estado=2 .*escudo=false"; sleep 1; [ "$(dedos)" = "$N" ] || erro "o toque de fechar passou para o app de baixo"
 toca pilula; confere "estado=4 .*escudo=true"; adb shell input swipe 360 300 360 60 150; confere "estado=2 .*escudo=false"; adb shell am start -W -n teste.tocador/.Toca; toca pilula; adb shell input swipe 360 1200 360 700 150; confere "estado=2 .*escudo=false"; sleep 1; [ "$(dedos)" = "$N" ] || erro "arrastar para cima passou para o app de baixo"
 adb shell input tap 360 1000; sleep 1; [ "$(dedos)" -gt "$N" ] || erro "o celular continuou sem toque depois de fechar"
-adb shell settings put global ilha_fone "'Galaxy Buds2 Pro'"; adb shell cmd audio set-ringer-mode SILENT; toca pilula; sleep 1; echo "::notice::$(estado | grep -o 'sinais=[^ ]*')"; foto 50-icones; folgado icones
-adb shell cmd audio set-ringer-mode VIBRATE; sleep 2; foto 51-vibra; adb shell input tap 360 1500; confere "estado=2 "
+adb shell settings put global ilha_fone "'Galaxy Buds2 Pro'"; adb shell cmd audio set-ringer-mode SILENT; adb shell cmd media_session volume --stream 2 --set 0; toca pilula; sleep 1; echo "::notice::$(estado | grep -o 'sinais=[^ ]*')"; foto 50-icones; folgado icones
+adb shell input tap 360 1500; confere "estado=2 "
 adb shell settings put global ilha_faixa 1; adb shell input keyevent 3; sleep 2; toca pilula; adb shell input tap 360 1500; confere "estado=2 .*faixa=true"; sleep 1; foto 52-so-a-ilha $T
 toca pilula; sleep 1; foto 53-aberta-na-faixa $T; adb shell input tap 360 1500; confere "estado=2 .*escudo=false"
 adb shell input swipe 130 5 130 1200 400; sleep 2; foto 54-cortina $T; adb shell cmd statusbar collapse; sleep 1
