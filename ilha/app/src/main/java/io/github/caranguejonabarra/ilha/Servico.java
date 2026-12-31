@@ -28,6 +28,7 @@ public class Servico extends AccessibilityService {
     private boolean oculta; // escondida um instante para não sair no print
     int carga;
     private Ilha ilha;
+    private WindowManager.LayoutParams p;
     private Bitmap ultimaCapa;
     private boolean aberta, aviso, alarme, acesa = true, deitada;
     private MediaPlayer som;
@@ -62,9 +63,9 @@ public class Servico extends AccessibilityService {
         ilha = new Ilha(this);
         ilha.setVisibility(View.GONE);
         acesa = getSystemService(PowerManager.class).isInteractive();
-        WindowManager.LayoutParams p = new WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, (int) (460 * getResources().getDisplayMetrics().density),
+        p = new WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, (int) (460 * getResources().getDisplayMetrics().density),
             WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
+            WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE | WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
                 | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
             PixelFormat.TRANSLUCENT);
         p.gravity = Gravity.TOP | Gravity.LEFT;
@@ -100,6 +101,16 @@ public class Servico extends AccessibilityService {
         unregisterReceiver(sistema);
         getSystemService(WindowManager.class).removeViewImmediate(ilha);
         ilha = null;
+    }
+
+    /** A janela nasce sem receber toque: até a área da pílula ser informada, ela seguraria os toques de meia tela. */
+    void tocavel() {
+        if (ilha == null || (p.flags & WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE) == 0) return;
+        h.postDelayed(() -> {
+            if (ilha == null) return;
+            p.flags &= ~WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
+            getSystemService(WindowManager.class).updateViewLayout(ilha, p);
+        }, 300);
     }
 
     void mede() {
@@ -160,7 +171,8 @@ public class Servico extends AccessibilityService {
     void som(int v) { getSystemService(AudioManager.class).setStreamVolume(AudioManager.STREAM_MUSIC, v, 0); }
 
     void avisaCarga() {
-        carga = getSystemService(BatteryManager.class).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
+        Intent i = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+        if (i != null) carga = i.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) * 100 / Math.max(1, i.getIntExtra(BatteryManager.EXTRA_SCALE, 100));
         if (aberta) return;
         aviso = true;
         h.removeCallbacks(tiraAviso);

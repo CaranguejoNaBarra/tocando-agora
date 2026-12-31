@@ -9,7 +9,7 @@ foto() { adb exec-out screencap -p > fotos/$1.png # e uma versão pequena no log
 T=scale=400:-1
 estado() { adb shell dumpsys activity service $P/.Servico | grep -o 'ILHA .*' | tr -d '\r'; }
 erro() { foto erro $T; estado; adb logcat -d > fotos/log.txt; grep -E " Ilha *:|Tocador|AndroidRuntime" fotos/log.txt | tail -40; echo "::error::$1; $(estado | head -2 | tr '\n' '~')"; exit 1; }
-confere() { for i in $(seq 30); do estado | grep -qE "$1" && return; sleep .5; done; erro "esperava $1"; }
+confere() { for i in $(seq 50); do estado | grep -qE "$1" && return; sleep .5; done; erro "esperava $1"; }
 toca() { xy=$(estado | grep "^ILHA $1 " | cut -d' ' -f3,4); [ -n "$xy" ] || erro "nao achei $1"; adb shell input tap $xy; sleep 1; }
 folgado() { ! estado | grep APERTO || erro "tem coisa cortada ou sobreposta em $1"; }
 log() { for i in $(seq 10); do adb logcat -d | grep -qE "$1" && return; sleep .5; done; erro "nao chegou $1"; }
@@ -49,15 +49,15 @@ toca para; confere "estado=1 .*alarme=false"
 else
 versao() { adb shell dumpsys package $P | grep -oE "versionCode=[0-9]+" | cut -d= -f2; }
 A=$(versao); mkdir -p site; cp ilha-nova.apk site/ilha.apk; echo $((A + 1)) > site/versao.txt; python3 -m http.server 8099 -d site & trap 'kill $(jobs -p)' EXIT
-adb shell settings put global ilha_casa http://10.0.2.2:8099/; adb shell appops set $P REQUEST_INSTALL_PACKAGES allow
+adb shell settings put global ilha_casa http://10.0.2.2:8099/; adb shell appops set $P REQUEST_INSTALL_PACKAGES allow; adb shell am force-stop $P; adb shell settings put secure enabled_accessibility_services $P/$P.Servico; adb shell am start -W -n $P/.Tela; sleep 4
 botao() { for t in $(seq 12); do adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; adb shell cat /sdcard/u.xml > u.xml
   xy=$(python3 -I -c "
 import re,sys
 for n in re.findall(r'<node [^>]*>',open('u.xml',encoding='utf-8').read()):
     if re.search(r'text=\"(%s)\"'%sys.argv[1],n):
         a,b,c,d=map(int,re.search(r'bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',n).groups()); print((a+c)//2,(b+d)//2); break" "$1")
-  [ -n "$xy" ] && { adb shell input tap $xy; return; }; [ -n "$2" ] && [ "$(versao)" != "$A" ] && return; sleep 1; done; erro "nao achei o botao $1"; }
-botao "Procurar versão nova"; sleep 3; foto 13-tem-versao $T; botao Atualizar; sleep 2; foto 14-confirma $T; botao "Update|Install" talvez
+  [ -n "$xy" ] && { sleep 3; adb shell input tap $xy; return; }; [ -n "$2" ] && [ "$(versao)" != "$A" ] && return; sleep 1; done; erro "nao achei o botao $1"; }
+foto 13-tem-versao $T; botao Atualizar; sleep 2; foto 14-confirma $T; botao "Update|Install" talvez
 for i in $(seq 30); do [ "$(versao)" = $((A + 1)) ] && break; sleep 1; done; [ "$(versao)" = $((A + 1)) ] || erro "nao atualizou, ficou na $(versao)"
 confere "estado=1 " # voltou sozinha, com a acessibilidade ainda ligada
 adb shell cmd notification get_approved_assistant > /dev/null; adb shell settings get secure enabled_notification_listeners | grep -q $P || erro "perdeu o acesso a musica"

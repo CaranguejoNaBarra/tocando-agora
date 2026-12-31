@@ -1,4 +1,6 @@
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true" android:fitsSystemWindows="true">
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/ceu" android:fitsSystemWindows="true">
+<!-- a margem deixa a pílula, que passa um pouco da barra de status, fora do que rola -->
+<ScrollView android:id="@+id/rola" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_marginTop="10dp" android:background="@color/areia" android:fillViewport="true">
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingBottom="32dp">
     <!-- o título fica à esquerda e o desenho à direita, longe da ilha de verdade, que está no topo -->
     <FrameLayout android:layout_width="match_parent" android:layout_height="210dp">
@@ -71,3 +73,4 @@
 </LinearLayout>
 </LinearLayout>
 </ScrollView>
+</FrameLayout>

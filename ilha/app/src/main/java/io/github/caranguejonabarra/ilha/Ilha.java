@@ -136,6 +136,7 @@ class Ilha extends FrameLayout {
         Rect i = new Rect();
         t.roundOut(i);
         a.setTouchableRegion(new Region(i));
+        s.tocavel();
     }
     @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); post(this::regiao); }
 
