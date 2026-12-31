@@ -24,7 +24,7 @@ jobs:
     needs: montar
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    strategy: { fail-fast: false, matrix: { parte: [musica, players, barra, timer, bloqueio, extras, atualiza] } }
+    strategy: { fail-fast: false, matrix: { parte: [musica, players, barra, timer, bloqueio, extras, chama, atualiza] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -68,6 +68,11 @@ jobs:
           echo ${{ github.run_number }} > versao.txt
           # --latest=false: o Tocando agora procura as atualizações dele no lançamento "latest"
           gh release view ilha --repo "$R" >/dev/null 2>&1 || gh release create ilha --repo "$R" --target "$GITHUB_SHA" --latest=false --title "Ilha para Android" --notes "Baixe ilha.apk e abra no celular. Precisa de Android 13 ou mais novo."
+          # o reconhecedor do nome (Vosk, licença Apache 2.0), para o app não depender de outro site
+          if ! gh release view ilha --repo "$R" --json assets --jq '.assets[].name' | grep -qx voz-pt.zip; then
+            curl -fsSL -o voz-pt.zip https://alphacephei.com/vosk/models/vosk-model-small-pt-0.3.zip
+            echo "6e1ce909032e1afa7a88e68a3d628ecafff302bdf195befab308826c395e93b7  voz-pt.zip" | sha256sum -c && gh release upload ilha voz-pt.zip --repo "$R" --clobber
+          fi
           # a versão vai por último: quem procurar no meio do caminho ainda vê a antiga
           gh release upload ilha ilha.apk --repo "$R" --clobber
           gh release upload ilha versao.txt --repo "$R" --clobber

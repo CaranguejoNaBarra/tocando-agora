@@ -23,6 +23,8 @@ if [ "$1" = musica ] || [ "$1" = extras ] || [ "$1" = players ] || [ "$1" = barr
 adb install -r ilha.apk && adb install -r tocador.apk || exit 1
 adb shell dumpsys battery unplug
 versao() { adb shell dumpsys package $P | grep -oE "versionCode=[0-9]+" | head -1 | cut -d= -f2; }
+campo() { adb shell dumpsys activity $P/.Tela | tr -d "\r" | grep -o "CAMPO $1 .*" | cut -d" " -f3,4; }
+desce() { for i in $(seq 12); do Y=$(campo $1 | cut -d" " -f2); [ -n "$Y" ] && [ "$Y" -lt 1500 ] && [ "$Y" -gt 250 ] && return; adb shell input swipe 500 1500 500 900 400; sleep 1; done; erro "nao achei $1"; }
 if [ "$1" = atualiza ]; then A=$(versao); mkdir -p site; cp ilha-nova.apk site/ilha.apk; echo $((A + 1)) > site/versao.txt; python3 -m http.server 8099 -d site & trap 'kill $(jobs -p)' EXIT
 adb shell settings put global ilha_casa http://10.0.2.2:8099/; adb shell appops set $P REQUEST_INSTALL_PACKAGES allow; sleep 1; fi
 adb shell am start -W -n $P/.Tela; sleep 2; foto 1-passos-$1 $T
@@ -96,6 +98,17 @@ adb shell input tap 360 1000; sleep 1; [ "$(dedos)" -gt "$N" ] || erro "o celula
 adb shell settings put global ilha_fone "'Galaxy Buds2 Pro'"; adb shell settings put global ilha_som 0; toca pilula; sleep 1; echo "::notice::$(estado | grep -o 'sinais=[^ ]*')"; foto 50-icones; folgado icones; adb shell input tap 360 1500; confere "estado=2 "
 adb shell dumpsys battery unplug; adb shell dumpsys battery set level 22; adb shell settings put global ilha_som 1; sleep 1; toca pilula; confere "estado=4 .*carga=22"; sleep 1; foto 51-icones-22; folgado icones; adb shell input tap 360 1500; confere "estado=2 "
 adb shell am start -W -n teste.tocador/.Toca; adb shell dumpsys battery set ac 1; adb shell dumpsys battery set level 64; sleep 6; toca pilula; confere "estado=4 .*carga=64"; sleep 1; foto 52-icones-carregando; adb shell input tap 360 1500; confere "estado=2 .*escudo=false"
+elif [ "$1" = chama ]; then
+# "Claude" dito em voz alta: liga nos ajustes, baixa o reconhecedor e escuta com o microfone de verdade
+python3 -I ilha/claude_de_mentira.py > perguntas.txt 2>&1 & CLAUDE=$!; trap 'kill $CLAUDE' EXIT; adb shell pm grant $P android.permission.RECORD_AUDIO; adb shell settings put global ilha_api http://10.0.2.2:8098; sleep 1
+desce chama; foto 60-chama $T; adb shell input tap $(campo chama); for i in $(seq 60); do estado | grep -q "escuta=true" && break; sleep 1; done; confere "escuta=true"; log "escuta: no ar, calada=false"; sleep 1; foto 61-chama-ligada $T
+adb shell am start -W -n teste.tocador/.Toca; sleep 3; estado | grep -q "escuta=true .*chamadas=0" || erro "parou de escutar em cima de outro app"
+# apagar a tela solta o microfone; ao voltar, em vez do microfone vem uma gravação: "A Cláudia chegou..." e depois "Claude, que horas são agora em Tóquio?"
+adb shell settings put global ilha_escuta http://10.0.2.2:8098/som; adb shell input keyevent 223; confere "escuta=false"; adb shell input keyevent 224; adb shell wm dismiss-keyguard; confere "escuta=true"
+for i in $(seq 60); do estado | grep -q "chamadas=1" && break; sleep .5; done; confere "chamadas=1"; foto 62-chamou; for i in $(seq 40); do estado | grep -q "chat=[23]" && break; sleep .3; done; foto 63-respondeu
+adb logcat -d | grep -E "escuta: |voz: |voz da" | tail -12; cat perguntas.txt; grep -qi "pergunta: .*t[oó]quio" perguntas.txt || erro "a pergunta nao chegou"
+for i in $(seq 40); do estado | grep -q "estado=2 .*chat=0 .*escuta=true" && break; sleep 1; done; confere "estado=2 .*chat=0 .*escuta=true chamadas=1"; adb shell dumpsys window | grep mCurrentFocus | grep -q teste.tocador || erro "saiu do app que estava aberto"
+echo "::notice::memoria $(adb shell dumpsys meminfo $P | grep -E "TOTAL PSS" | tr -s ' ' | cut -d' ' -f1-4) cpu $(adb shell top -b -n 2 -d 3 | grep barra.ilha | tail -1 | tr -s ' ')"
 elif [ "$1" = extras ]; then
 L=110; lado() { adb shell input swipe $1 $L $2 $L 150; sleep 1; }
 adb shell cmd notification allow_listener $P/$P.Avisos; sleep 2
@@ -131,8 +144,6 @@ adb shell dumpsys battery unplug; adb shell dumpsys battery set level 25; sleep 
 else
 # colar a chave do Claude nos ajustes
 adb shell settings put global ilha_api http://10.0.2.2:8098; python3 -I ilha/claude_de_mentira.py & sleep 1
-campo() { adb shell dumpsys activity $P/.Tela | tr -d "\r" | grep -o "CAMPO $1 .*" | cut -d" " -f3,4; }
-desce() { for i in $(seq 12); do Y=$(campo $1 | cut -d" " -f2); [ -n "$Y" ] && [ "$Y" -lt 1500 ] && [ "$Y" -gt 250 ] && return; adb shell input swipe 500 1500 500 900 400; sleep 1; done; erro "nao achei $1"; }
 desce salva_chave; foto 34-chave $T; adb shell input tap $(campo salva_chave); sleep 1; adb shell dumpsys activity $P/.Tela | grep -q guardada=true && erro "aceitou chave vazia"
 desce chave; adb shell input tap $(campo chave); sleep 2; adb shell input text sk-ant-teste-1234567890; sleep 1; adb shell input keyevent 4; sleep 2; desce salva_chave; adb shell input tap $(campo salva_chave); sleep 3
 adb shell dumpsys activity $P/.Tela | grep -q guardada=true || erro "nao guardou a chave"; foto 35-chave-guardada $T; adb shell settings delete global ilha_api

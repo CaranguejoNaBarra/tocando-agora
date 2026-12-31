@@ -46,6 +46,11 @@
         <Button android:id="@+id/tira_chave" style="@style/Acao" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="10dp" android:text="Tirar a chave" android:textAllCaps="false" android:stateListAnimator="@null" />
     </LinearLayout>
     <LinearLayout style="@style/Cartao">
+        <TextView style="@style/Titulo" android:text="Chamar pelo nome"/>
+        <TextView android:id="@+id/chama_explica" style="@style/Texto"/>
+        <Switch android:id="@+id/chama" style="@style/Chave" android:text="Responder quando eu disser “Claude”"/>
+    </LinearLayout>
+    <LinearLayout style="@style/Cartao">
         <TextView style="@style/Titulo" android:text="Tamanho e posição"/>
         <TextView style="@style/Texto" android:text="Olhe para o topo da tela: ela muda na hora."/>
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:gravity="center_vertical">

@@ -25,6 +25,7 @@ public class Servico extends AccessibilityService {
     Tempo tempo;
     Cronometro crono;
     Chat chat;
+    Escuta escuta;
     boolean acesaLanterna;
     private String luzTraseira;
     private boolean oculta; // escondida um instante para não sair no print
@@ -80,6 +81,7 @@ public class Servico extends AccessibilityService {
         crono = new Cronometro(opcoes(this));
         musica = new Musica(this, this::atualiza);
         chat = new Chat(this);
+        escuta = new Escuta(this);
         ilha = new Ilha(this);
         ilha.setVisibility(View.GONE);
         acesa = getSystemService(PowerManager.class).isInteractive();
@@ -102,6 +104,7 @@ public class Servico extends AccessibilityService {
         eu = this;
         mede();
         musica.liga();
+        escuta.comeca();
         CameraManager k = getSystemService(CameraManager.class);
         try {
             for (String i : k.getCameraIdList()) if (Boolean.TRUE.equals(k.getCameraCharacteristics(i).get(CameraCharacteristics.FLASH_INFO_AVAILABLE))) { luzTraseira = i; break; }
@@ -121,6 +124,7 @@ public class Servico extends AccessibilityService {
         h.removeCallbacksAndMessages(null);
         musica.desliga();
         chat.desliga();
+        escuta.desliga();
         getSystemService(AudioManager.class).unregisterAudioDeviceCallback(fones);
         if (vigilia != null) { vigilia.release(); vigilia = null; }
         escreve = false;
@@ -190,6 +194,7 @@ public class Servico extends AccessibilityService {
         protege(e == Ilha.ABERTA && !alarme && !escreve, trancada || escreve || alarme);
         ilha.vai(e);
         if (trancada) ilha.some();
+        escuta.confere(acesa && !trancada && !alarme && !oculta && !ilha.ouvindo() && !chat.ocupado());
         agenda();
     }
     /** Só redesenha enquanto há algo mexendo e a tela está acesa, para não gastar bateria. */
@@ -304,6 +309,15 @@ public class Servico extends AccessibilityService {
         catch (RuntimeException e) { Log.i("Ilha", "sem o app do Claude: " + e); }
         try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://claude.ai/new?q=" + android.net.Uri.encode(t))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
         catch (RuntimeException e) { Toast.makeText(this, "Não achei o app do Claude", Toast.LENGTH_SHORT).show(); }
+    }
+    /** Alguém disse "Claude": abre a ilha já ouvindo o resto da frase. */
+    void chamou(Escuta.Som som) {
+        if (ilha == null || escreve || deitada || alarme) { som.fecha(); return; }
+        Log.i("Ilha", "escuta: chamaram");
+        getSystemService(Vibrator.class).vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK));
+        abre();
+        ilha.perguntas();
+        ilha.ouve(som);
     }
     void pedeMicrofone() { fecha(); startActivity(new Intent(this, Tela.class).putExtra("microfone", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
     void pesquisa(String t) {

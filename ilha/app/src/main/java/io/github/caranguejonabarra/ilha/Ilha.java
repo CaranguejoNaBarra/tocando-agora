@@ -5,6 +5,7 @@ import android.content.*;
 import android.graphics.*;
 import android.net.TrafficStats;
 import android.os.SystemClock;
+import android.util.Log;
 import android.util.TypedValue;
 import android.view.*;
 import android.view.inputmethod.InputMethodManager;
@@ -97,19 +98,17 @@ class Ilha extends FrameLayout {
                 postDelayed(manda = () -> { manda = null; if (estado != ABERTA) return; if (q[0].equals("claude")) { if (!Chat.tem(s)) busca.setText(""); s.claude(q[1]); } else { busca.setText(""); s.pesquisa(q[1]); } }, Chat.tem(s) && q[0].equals("claude") ? 150 : 900);
             }
             @Override public void falhou(String porque) { ouviu(); busca.setText(""); busca.setHint(porque); s.adia(); }
+            @Override public void chamado(String t) {
+                if (t == null) { Log.i("Ilha", "escuta: não era com ele"); ouviu(); s.fecha(); return; }
+                if (t.isEmpty()) { ouve(null); busca.setHint("Pode falar…"); return; } // só disse o nome
+                fim("Claude, " + t);
+            }
             @Override public void altura(float a) { View v = painel.findViewById(R.id.microfone); v.setScaleX(1 + .12f * a); v.setScaleY(1 + .12f * a); }
         });
         clique(R.id.microfone, () -> {
             if (voz.ouvindo()) { calaVoz(); s.adia(); return; }
             if (!Voz.pode(s)) { s.pedeMicrofone(); return; }
-            s.chat.para();
-            s.atualiza();
-            s.teclado(false);
-            busca.setText("");
-            busca.setHint("Ouvindo…");
-            painel.findViewById(R.id.microfone).setActivated(true);
-            voz.comeca();
-            s.adia();
+            ouve(null);
         });
         busca.setOnEditorActionListener((v, a, k) -> { if (k == null || k.getAction() == KeyEvent.ACTION_DOWN) pesquisa(); return true; });
         nota.setText(Servico.opcoes(s).getString("nota", ""));
@@ -136,6 +135,18 @@ class Ilha extends FrameLayout {
         });
         setOnClickListener(v -> { if (estado != ABERTA) s.abre(); });
     }
+    /** Começa a ouvir a pergunta; quando chamaram pelo nome, ela já vem começada. */
+    void ouve(Escuta.Som som) {
+        s.chat.para();
+        s.teclado(false);
+        busca.setText("");
+        busca.setHint("Ouvindo…");
+        painel.findViewById(R.id.microfone).setActivated(true);
+        voz.comeca(som);
+        s.atualiza();
+        s.adia();
+    }
+    void perguntas() { paginas.vai(3, false); }
     boolean ouvindo() { return voz.ouvindo(); }
     void calaVoz() { if (manda != null) { removeCallbacks(manda); manda = null; } if (!voz.ouvindo() && !painel.findViewById(R.id.microfone).isActivated()) { busca.setHint(R.string.pergunte); return; } voz.para(); ouviu(); }
     private void ouviu() { View v = painel.findViewById(R.id.microfone); v.setActivated(false); v.setScaleX(1); v.setScaleY(1); busca.setHint(R.string.pergunte); }
@@ -539,7 +550,7 @@ class Ilha extends FrameLayout {
     private int telaLarga() { return getWidth(); }
     /** Para o teste automático: em que pé está e onde ficam os botões. */
     void conta(java.io.PrintWriter p) {
-        p.println("ILHA estado=" + estado + " musica=" + s.musica.nome + " tocando=" + s.musica.tocando() + " timer=" + (s.tempo.tem() ? s.tempo.falta() / 1000 : -1) + " alarme=" + s.tocandoAlarme() + " carga=" + s.carga + " crono=" + (s.crono.tem() ? s.crono.passou() / 1000 : -1) + " lanterna=" + s.acesaLanterna + " aviso=" + s.avisoTipo + " acesa=" + s.telaAcesa() + " escreve=" + s.escreve + " ouve=" + voz.ouvindo() + " busca=" + busca.length() + " nota=" + nota.length() + " recados=" + Avisos.lista.size() + " player=" + s.musica.player() + " sinais=" + sinais.conta() + " escudo=" + s.escudo() + " chat=" + s.chat.estado() + " falou=" + s.chat.falou());
+        p.println("ILHA estado=" + estado + " musica=" + s.musica.nome + " tocando=" + s.musica.tocando() + " timer=" + (s.tempo.tem() ? s.tempo.falta() / 1000 : -1) + " alarme=" + s.tocandoAlarme() + " carga=" + s.carga + " crono=" + (s.crono.tem() ? s.crono.passou() / 1000 : -1) + " lanterna=" + s.acesaLanterna + " aviso=" + s.avisoTipo + " acesa=" + s.telaAcesa() + " escreve=" + s.escreve + " ouve=" + voz.ouvindo() + " busca=" + busca.length() + " nota=" + nota.length() + " recados=" + Avisos.lista.size() + " player=" + s.musica.player() + " sinais=" + sinais.conta() + " escudo=" + s.escudo() + " chat=" + s.chat.estado() + " falou=" + s.chat.falou() + " escuta=" + s.escuta.anda() + " chamadas=" + s.escuta.vezes);
         p.println("ILHA pilula " + (int) meio + " " + (int) (topo + altura / 2) + " tamanho " + (int) w + "x" + (int) h);
         if (estado == ABERTA) aperto(painel, p);
         p.println("ILHA pagina=" + paginas.atual());
