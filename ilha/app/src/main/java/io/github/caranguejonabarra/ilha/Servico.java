@@ -29,6 +29,7 @@ public class Servico extends AccessibilityService {
     private boolean oculta; // escondida um instante para não sair no print
     int carga;
     private int cargaAntes = -1;
+    boolean ligada; // no carregador
     int avisoTipo;            // o que a pílula está avisando
     String avisoTexto = "";
     Avisos.Msg recado;
@@ -36,9 +37,7 @@ public class Servico extends AccessibilityService {
     private PowerManager.WakeLock vigilia; // segura a tela acesa
     private Ilha ilha;
     private WindowManager.LayoutParams p;
-    private View escudo, faixa; // atrás da ilha: o que segura os toques com ela aberta, e o preto por cima da barra do Android
-    private boolean viuBarra, preta;
-    private boolean cheia;      // o app da frente escondeu a barra do Android
+    private View escudo; // atrás da ilha, segura os toques enquanto ela está aberta
     private Bitmap ultimaCapa;
     private boolean aberta, aviso, alarme, acesa = true, deitada;
     private MediaPlayer som;
@@ -59,7 +58,7 @@ public class Servico extends AccessibilityService {
                 case Intent.ACTION_BATTERY_CHANGED -> {
                     int antes = cargaAntes;
                     cargaAntes = carga = i.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) * 100 / Math.max(1, i.getIntExtra(BatteryManager.EXTRA_SCALE, 100));
-                    boolean ligada = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0;
+                    ligada = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0;
                     if (antes < 0 || !opcoes(c).getBoolean("com_bateria", true)) break;
                     if (!ligada && antes > 20 && carga <= 20) avisa(Ilha.BATERIA, "Bateria", 6000);
                     else if (ligada && antes < 100 && carga == 100) avisa(Ilha.BATERIA, "Completa", 6000);
@@ -91,16 +90,8 @@ public class Servico extends AccessibilityService {
         p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
         p.setFitInsetsTypes(0);
         p.setTitle("Ilha");
-        // as de trás entram antes: a última janela a entrar fica na frente
-        faixa = atras(true);
-        faixa.setOnApplyWindowInsetsListener((v, i) -> {
-            boolean ve = i.isVisible(WindowInsets.Type.statusBars()), c = viuBarra && !ve; // antes do primeiro aviso de verdade o Android diz que a barra não está
-            Log.i("Ilha", "barra do Android: " + ve);
-            viuBarra |= ve;
-            if (c != cheia) { cheia = c; h.post(this::atualiza); }
-            return i;
-        });
-        escudo = atras(false);
+        // entra antes da ilha: a última janela a entrar fica na frente
+        escudo = atras();
         escudo.setOnTouchListener((v, e) -> { if (e.getActionMasked() == MotionEvent.ACTION_DOWN) fecha(); return true; });
         getSystemService(WindowManager.class).addView(ilha, p);
         IntentFilter f = new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
@@ -133,27 +124,24 @@ public class Servico extends AccessibilityService {
         getSystemService(CameraManager.class).unregisterTorchCallback(flash);
         h.removeCallbacksAndMessages(null);
         unregisterReceiver(sistema);
-        for (View v : new View[]{ilha, escudo, faixa}) getSystemService(WindowManager.class).removeViewImmediate(v);
-        escudo = faixa = null;
+        for (View v : new View[]{ilha, escudo}) getSystemService(WindowManager.class).removeViewImmediate(v);
+        escudo = null;
         ilha = null;
     }
 
-    private View atras(boolean barra) {
+    private View atras() {
         View v = new View(this);
-        int alto = WindowManager.LayoutParams.MATCH_PARENT;
-        if (barra) alto = getSystemService(WindowManager.class).getMaximumWindowMetrics().getWindowInsets().getInsetsIgnoringVisibility(WindowInsets.Type.statusBars()).top;
-        WindowManager.LayoutParams l = new WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, alto, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS | (barra ? WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE : 0), PixelFormat.TRANSLUCENT);
+        WindowManager.LayoutParams l = new WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT);
         l.gravity = Gravity.TOP | Gravity.LEFT;
         l.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
         l.setFitInsetsTypes(0);
-        l.setTitle(barra ? "Ilha faixa" : "Ilha escudo");
+        l.setTitle("Ilha escudo");
         v.setVisibility(View.GONE);
         getSystemService(WindowManager.class).addView(v, l);
         return v;
     }
     boolean escudo() { return escudo != null && escudo.getVisibility() == View.VISIBLE; }
-    boolean faixa() { return faixa != null && preta; }
     private final Runnable baixa = () -> { if (escudo != null) escudo.setVisibility(View.GONE); };
     /** Com a ilha aberta, nenhum toque chega ao celular. Ao fechar, ainda segura um instante, para o fim do gesto não abrir nada.
         Digitando ele sai, senão cobriria o teclado; e no alarme do timer também, para não travar o celular. */
@@ -197,11 +185,6 @@ public class Servico extends AccessibilityService {
         if (escreve && e != Ilha.ABERTA) teclado(false);
         if (e != Ilha.ABERTA) ilha.calaVoz();
         protege(e == Ilha.ABERTA && !alarme && !escreve, trancada || escreve || alarme);
-        boolean quer = opcoes(this).getBoolean("faixa", false) || android.provider.Settings.Global.getInt(getContentResolver(), "ilha_faixa", 0) == 1; // o segundo é do teste automático
-        preta = quer && !trancada && !deitada && !cheia && !oculta;
-        // ligada, ela fica sempre na tela, às vezes transparente: só assim continua sabendo quando um app entra em tela cheia
-        faixa.setBackgroundColor(preta ? Color.BLACK : Color.TRANSPARENT);
-        faixa.setVisibility(quer ? View.VISIBLE : View.GONE);
         ilha.vai(e);
         if (trancada) ilha.some();
         agenda();

@@ -35,7 +35,6 @@ public class Tela extends Activity {
         chave(R.id.parada, "parada");
         chave(R.id.com_musica, "com_musica");
         chave(R.id.com_carga, "com_carga");
-        chave(R.id.faixa_preta, "faixa");
         chave(R.id.com_bateria, "com_bateria");
         chave(R.id.com_mensagem, "com_mensagem");
         findViewById(R.id.atualizar).setOnClickListener(v -> { if (Atualiza.estado == Atualiza.TEM || (Atualiza.estado == Atualiza.FALHOU && Atualiza.nova > 0)) Atualiza.instala(this); else Atualiza.procura(this, true); confere(); });
@@ -67,7 +66,7 @@ public class Tela extends Activity {
     }
     private void chave(int id, String nome) {
         Switch s = findViewById(id);
-        s.setChecked(Servico.opcoes(this).getBoolean(nome, !nome.equals("faixa")));
+        s.setChecked(Servico.opcoes(this).getBoolean(nome, true));
         s.setOnCheckedChangeListener((v, sim) -> { Servico.opcoes(this).edit().putBoolean(nome, sim).apply(); if (Servico.eu != null) Servico.eu.atualiza(); });
     }
     private boolean abre(Intent i) {

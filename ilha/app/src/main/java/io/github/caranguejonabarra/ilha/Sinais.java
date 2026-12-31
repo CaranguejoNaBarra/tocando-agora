@@ -8,16 +8,17 @@ import android.telephony.*;
 import android.util.AttributeSet;
 import android.view.View;
 
-/** Os ícones da barra de cima do Android, redesenhados: som desligado ou vibrando, Wi-Fi e sinal do chip. */
+/** Os ícones da barra de cima do Android, redesenhados: som desligado ou vibrando, Wi-Fi, sinal do chip e bateria. */
 public class Sinais extends View {
     private final float dp = getResources().getDisplayMetrics().density;
     private final Paint t = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path p = new Path();
-    private int som = AudioManager.RINGER_MODE_NORMAL, wifi = -1, chip = -1; // -1: não tem
+    private int som = AudioManager.RINGER_MODE_NORMAL, wifi = -1, chip = -1, carga; // -1: não tem
+    private boolean ligada;
 
     public Sinais(Context c, AttributeSet a) { super(c, a); }
 
-    void olha() {
+    void olha(int bat, boolean lig) {
         int s = getContext().getSystemService(AudioManager.class).getRingerMode(), w = -1, k = -1;
         ConnectivityManager c = getContext().getSystemService(ConnectivityManager.class);
         NetworkCapabilities n = c.getNetworkCapabilities(c.getActiveNetwork());
@@ -27,15 +28,15 @@ public class Sinais extends View {
         }
         TelephonyManager m = getContext().getSystemService(TelephonyManager.class);
         if (m != null && m.getSimState() == TelephonyManager.SIM_STATE_READY) { SignalStrength f = m.getSignalStrength(); k = f == null ? 0 : f.getLevel(); }
-        if (s == som && w == wifi && k == chip) return;
-        som = s; wifi = w; chip = k;
-        setContentDescription((s == AudioManager.RINGER_MODE_SILENT ? "Sem som. " : s == AudioManager.RINGER_MODE_VIBRATE ? "Vibrando. " : "") + (w > 0 ? "Wi-Fi " + w + " de 3. " : "") + (k >= 0 ? "Sinal " + k + " de 4" : "Sem chip"));
+        if (s == som && w == wifi && k == chip && bat == carga && lig == ligada) return;
+        som = s; wifi = w; chip = k; carga = bat; ligada = lig;
+        setContentDescription((s == AudioManager.RINGER_MODE_SILENT ? "Sem som. " : s == AudioManager.RINGER_MODE_VIBRATE ? "Vibrando. " : "") + (w > 0 ? "Wi-Fi " + w + " de 3. " : "") + (k >= 0 ? "Sinal " + k + " de 4" : "Sem chip") + ". Bateria " + bat + "%" + (lig ? ", carregando" : ""));
         requestLayout();
         invalidate();
     }
     String conta() { return som + "/" + wifi + "/" + chip; }
     private int quantos() { return (som != AudioManager.RINGER_MODE_NORMAL ? 1 : 0) + (wifi >= 0 ? 1 : 0) + (chip >= 0 ? 1 : 0); }
-    @Override protected void onMeasure(int a, int b) { int n = quantos(); setMeasuredDimension((int) (n == 0 ? 0 : (n * 16 + (n - 1) * 5) * dp), (int) (16 * dp)); }
+    @Override protected void onMeasure(int a, int b) { int n = quantos(); setMeasuredDimension((int) ((n * 21 + 30) * dp), (int) (16 * dp)); }
 
     @Override protected void onDraw(Canvas c) {
         c.save();
@@ -43,11 +44,36 @@ public class Sinais extends View {
         t.setColor(Color.WHITE);
         if (som != AudioManager.RINGER_MODE_NORMAL) { if (som == AudioManager.RINGER_MODE_SILENT) mudo(c); else vibra(c); c.translate(21, 0); }
         if (wifi >= 0) { wifi(c); c.translate(21, 0); }
-        if (chip >= 0) for (int i = 0; i < 4; i++) {
+        if (chip >= 0) { for (int i = 0; i < 4; i++) {
             t.setStyle(Paint.Style.FILL);
             t.setAlpha(i < chip ? 255 : 80);
             c.drawRoundRect(1 + i * 3.8f, 10.5f - i * 2.8f, 3.6f + i * 3.8f, 14, 1, 1, t);
-        }
+        } c.translate(21, 0); }
+        bateria(c);
+        c.restore();
+    }
+    /** A pílula com o número dentro; o número troca de cor onde passa por cima da parte cheia. */
+    private void bateria(Canvas c) {
+        t.setStyle(Paint.Style.FILL);
+        t.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
+        t.setTextAlign(Paint.Align.CENTER);
+        t.setTextSize(carga > 99 ? 10.5f : 12);
+        String n = String.valueOf(carga);
+        float y = 8 - (t.ascent() + t.descent()) / 2, cheio = 30 * Math.min(100, carga) / 100f;
+        p.rewind();
+        p.addRoundRect(0, 0, 30, 16, 8, 8, Path.Direction.CW);
+        c.save();
+        c.clipPath(p);
+        t.setAlpha(255);
+        t.setColor(0xff55555c);
+        c.drawRect(0, 0, 30, 16, t);
+        t.setColor(Color.WHITE);
+        c.drawText(n, 15, y, t);
+        c.clipRect(0, 0, cheio, 16);
+        t.setColor(ligada ? 0xff4be08a : carga <= 20 ? 0xffff6b5e : 0xffe6e6ea);
+        c.drawRect(0, 0, 30, 16, t);
+        t.setColor(Color.BLACK);
+        c.drawText(n, 15, y, t);
         c.restore();
     }
     private void falante(Canvas c) {

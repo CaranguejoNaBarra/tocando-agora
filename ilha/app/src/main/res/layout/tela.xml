@@ -62,11 +62,6 @@
         </LinearLayout>
     </LinearLayout>
     <LinearLayout style="@style/Cartao">
-        <TextView style="@style/Titulo" android:text="Barra de cima"/>
-        <TextView style="@style/Texto" android:text="Cobre de preto a hora e os ícones do Android. Com a ilha aberta você vê a hora, o som, o Wi-Fi, o sinal e a bateria."/>
-        <Switch android:id="@+id/faixa_preta" style="@style/Chave" android:text="Deixar só a ilha"/>
-    </LinearLayout>
-    <LinearLayout style="@style/Cartao">
         <TextView style="@style/Titulo" android:text="Quando ela aparece"/>
         <Switch android:id="@+id/parada" style="@style/Chave" android:text="Sempre, mesmo sem nada acontecendo"/>
         <Switch android:id="@+id/com_musica" style="@style/Chave" android:text="Quando toca música"/>

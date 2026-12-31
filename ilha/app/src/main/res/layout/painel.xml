@@ -7,8 +7,7 @@
         </LinearLayout>
         <Space android:id="@+id/vao" android:layout_width="30dp" android:layout_height="1dp"/>
         <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="end|center_vertical">
-        <io.github.caranguejonabarra.ilha.Sinais android:id="@+id/sinais" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="8dp"/>
-        <TextView android:id="@+id/bateria" android:layout_width="wrap_content" android:layout_height="wrap_content" android:singleLine="true" android:textColor="#4be08a" android:textSize="15dp" android:fontFamily="sans-serif-medium"/>
+        <io.github.caranguejonabarra.ilha.Sinais android:id="@+id/sinais" android:layout_width="wrap_content" android:layout_height="wrap_content"/>
         </LinearLayout>
     </LinearLayout>
     <TextView android:id="@+id/versao" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginBottom="12dp" android:padding="12dp" android:gravity="center" android:background="@drawable/amarelo" android:text="Tem versão nova. Toque para atualizar" android:textColor="@color/noite" android:textSize="16sp" android:fontFamily="sans-serif-medium"/>
