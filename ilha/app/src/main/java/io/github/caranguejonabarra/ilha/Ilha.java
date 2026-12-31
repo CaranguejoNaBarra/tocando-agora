@@ -16,7 +16,7 @@ import java.util.List;
 class Ilha extends FrameLayout {
     static final int ESCONDIDA = 0, PARADA = 1, ATIVA = 2, AVISO = 3, ABERTA = 4;
     static final int CARGA = 0, BATERIA = 1, MENSAGEM = 2;
-    private static final float NOME = 104; // o nome de quem mandou mensagem corta aqui
+    private static final float NOME = 80; // o nome de quem mandou mensagem corta aqui
     private static final int RECADOS = 5; // a última página
     private final Servico s;
     private final View painel;

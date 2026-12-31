@@ -58,7 +58,7 @@ public class Servico extends AccessibilityService {
                     cargaAntes = carga = i.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) * 100 / Math.max(1, i.getIntExtra(BatteryManager.EXTRA_SCALE, 100));
                     boolean ligada = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0;
                     if (antes < 0 || !opcoes(c).getBoolean("com_bateria", true)) break;
-                    if (!ligada && antes > 20 && carga <= 20) avisa(Ilha.BATERIA, "Bateria fraca", 6000);
+                    if (!ligada && antes > 20 && carga <= 20) avisa(Ilha.BATERIA, "Bateria", 6000);
                     else if (ligada && antes < 100 && carga == 100) avisa(Ilha.BATERIA, "Completa", 6000);
                     else if (ligada && antes < 80 && carga >= 80) avisa(Ilha.BATERIA, "Já deu 80%", 6000);
                 }
