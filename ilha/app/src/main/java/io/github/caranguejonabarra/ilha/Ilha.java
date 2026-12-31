@@ -145,7 +145,6 @@ class Ilha extends FrameLayout {
         Rect i = new Rect();
         t.roundOut(i);
         a.setTouchableRegion(new Region(i));
-        s.tocavel();
     }
     @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); post(this::regiao); }
 
@@ -166,6 +165,9 @@ class Ilha extends FrameLayout {
         }
     };
     private void assenta() {
+        // de novo com a janela já à mostra: a área informada antes de ela aparecer pode se perder, e aí ela segura os toques de meia tela
+        regiao();
+        s.tocavel();
         quadro();
         if (estado != ABERTA) painel.setVisibility(INVISIBLE);
         if (estado == ESCONDIDA) setVisibility(GONE);
