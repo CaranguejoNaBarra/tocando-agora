@@ -94,7 +94,7 @@ jobs:
           which ffmpeg || { sudo apt-get update -q; sudo apt-get install -yq ffmpeg; }
           ffmpeg -v error -f lavfi -i testsrc2=s=870x490:r=30:d=131.4 -f lavfi -i sine=d=131.4 -pix_fmt yuv420p -c:v libx264 -preset ultrafast -b:v 1500k -c:a aac clipe.mp4
       - uses: reactivecircus/android-emulator-runner@v2
-        with: { api-level: 34, target: google_apis, arch: x86_64, profile: pixel_4, script: bash android/teste-video.sh }
+        with: { api-level: 34, target: google_apis, arch: x86_64, profile: pixel_4, disable-animations: false, script: bash android/teste-video.sh }
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: fotos-v, path: fotos }

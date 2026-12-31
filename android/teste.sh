@@ -3,6 +3,10 @@
 set -x
 P=io.github.caranguejonabarra.tocando; mkdir -p fotos
 adb install -r tocando-agora.apk || exit 1
+# avisos de "nao esta respondendo" ficam escondidos para nao taparem a tela, mas se o travado for o nosso app o teste reprova
+adb shell settings put global hide_error_dialogs 1
+travou() { c=$?; A=$(adb shell dumpsys dropbox --print data_app_anr | tr -d '\r'); if echo "$A" | grep -q "Process: $P"; then echo "$A" | grep -A400 "Process: $P" | grep -E "^(Subject|CPU usage|Load)|TOTAL|\"main\"|^  at " | head -30 | tr '\n' '~' | sed 's/^/::error::o app travou: /'; echo; c=1; fi; exit $c; }
+trap travou EXIT
 adb shell appops set $P SYSTEM_ALERT_WINDOW allow
 adb shell cmd deviceidle whitelist +$P
 adb logcat -c; adb shell am start -W -n $P/.Tela
