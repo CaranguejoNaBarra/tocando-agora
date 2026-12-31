@@ -106,7 +106,9 @@ adb shell am start -W -n teste.tocador/.Toca; sleep 3; estado | grep -q "escuta=
 # apagar a tela solta o microfone; ao voltar, em vez do microfone vem uma gravação: "A Cláudia chegou..." e depois "Claude, que horas são agora em Tóquio?"
 adb shell settings put global ilha_escuta http://10.0.2.2:8098/som; adb shell input keyevent 223; confere "escuta=false"; adb shell input keyevent 224; adb shell wm dismiss-keyguard; confere "escuta=true"
 for i in $(seq 60); do estado | grep -q "chamadas=1" && break; sleep .5; done; confere "chamadas=1"; foto 62-chamou; for i in $(seq 40); do estado | grep -q "chat=[23]" && break; sleep .3; done; foto 63-respondeu
-adb logcat -d | grep -E "escuta: |voz: |voz da" | tail -12; cat perguntas.txt; grep -qi "pergunta: .*t[oó]quio" perguntas.txt || erro "a pergunta nao chegou"
+adb logcat -d -v epoch | grep -E "escuta: |voz: |voz da" | tail -12
+D=$(adb logcat -d -v epoch | awk '/escuta: chamaram/{a=$1} /voz da resposta/{b=$1} END{print int(b-a)}'); echo "::notice::da chamada ate a resposta: $D s"; [ "$D" -ge 0 ] && [ "$D" -le 8 ] || erro "demorou $D s para responder"
+ cat perguntas.txt; grep -qi "pergunta: .*t[oó]quio" perguntas.txt || erro "a pergunta nao chegou"
 for i in $(seq 40); do estado | grep -q "estado=2 .*chat=0 .*escuta=true" && break; sleep 1; done; confere "estado=2 .*chat=0 .*escuta=true chamadas=1"; adb shell dumpsys window | grep mCurrentFocus | grep -q teste.tocador || erro "saiu do app que estava aberto"
 echo "::notice::memoria $(adb shell dumpsys meminfo $P | grep -E "TOTAL PSS" | tr -s ' ' | cut -d' ' -f1-4) cpu $(adb shell top -b -n 2 -d 3 | grep barra.ilha | tail -1 | tr -s ' ')"
 elif [ "$1" = extras ]; then

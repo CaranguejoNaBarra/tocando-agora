@@ -82,6 +82,6 @@ class Voz implements RecognitionListener {
     @Override public void onReadyForSpeech(Bundle b) { Log.i("Ilha", "voz: ouvindo"); }
     @Override public void onBeginningOfSpeech() { }
     @Override public void onBufferReceived(byte[] b) { }
-    @Override public void onEndOfSpeech() { }
+    @Override public void onEndOfSpeech() { if (som != null) som.fim = true; /* com som gravado, ele só responde quando o som acaba */ }
     @Override public void onEvent(int t, Bundle b) { }
 }
