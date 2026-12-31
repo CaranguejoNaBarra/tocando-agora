@@ -196,7 +196,7 @@ public class Tela extends Activity {
             info = f.getPath();
         } catch (IOException e) { Log.w("BaixaVideo", "info: " + e); }
         startForegroundService(new Intent(this, Baixa.class).putExtra("link", v.link).putExtra("info", info)
-            .putExtra("formato", o.formato).putExtra("junta", o.junta).putExtra("converte", o.converte));
+            .putExtra("formato", o.formato).putExtra("junta", o.junta).putExtra("converte", o.converte).putExtra("lado", o.lado));
         if (Baixa.ocupado) avisa("Entrou na fila.");
     }
 

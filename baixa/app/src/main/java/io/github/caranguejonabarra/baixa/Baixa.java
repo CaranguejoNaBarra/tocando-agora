@@ -99,7 +99,8 @@ public class Baixa extends Service {
             Map<String, String> o = new LinkedHashMap<>();
             String junta = i.getStringExtra("junta"), converte = i.getStringExtra("converte");
             o.put("-f", i.getStringExtra("formato"));
-            o.put("-S", "res,vcodec:h264,acodec:aac"); // só vale quando o formato não é um número certo
+            int lado = i.getIntExtra("lado", 0);
+            o.put("-S", (lado > 0 ? "res:" + lado : "res") + ",vcodec:h264,acodec:aac"); // só vale quando o formato não é um número certo
             o.put("--no-mtime", null);
             o.put("-o", pasta + "/%(title).80B%(playlist_index& - {}|)s.%(ext)s");
             if (junta != null) o.put("--merge-output-format", junta);

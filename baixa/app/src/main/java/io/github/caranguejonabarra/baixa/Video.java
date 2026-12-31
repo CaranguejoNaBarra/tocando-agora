@@ -10,7 +10,7 @@ class Video {
         String nome, sobre, formato, junta, converte;
         long tamanho;
         boolean audio, recomendada;
-        private int lado;
+        int lado;
         private double nota;
     }
     String link, json, titulo, autor, capa;
@@ -40,6 +40,7 @@ class Video {
         if (quantos > 1) { autor += " · " + quantos + " vídeos"; varios(); } else um(v);
         if (opcoes.isEmpty()) throw new JSONException("no video");
     }
+    int maior() { int m = 0; for (Opcao o : opcoes) m = Math.max(m, o.lado); return m; }
     /** Post com vários vídeos: cada um tem os seus formatos, então só dá para escolher pelo limite. */
     private void varios() {
         for (int h : new int[]{0, 720, 480, 360}) {
@@ -97,6 +98,7 @@ class Video {
                 if (a != null && o.tamanho > 0) o.tamanho += tamanho(a, segundos);
                 if (!temSom) o.sobre += " · sem som";
             } else o.formato = id;
+            o.formato += "/bv*+ba/b"; // se o link vencer e esse formato sumir, pega o mais parecido
             o.junta = webm ? "webm/mkv" : "mp4/mkv";
             o.recomendada = h264 && lado <= 1080;
             Opcao m = melhores.get(o.nome + o.sobre);
@@ -117,7 +119,7 @@ class Video {
             JSONObject x = s.getValue();
             if (s.getKey().equals("mp3") || s.getKey().equals("mp4") && sons.containsKey("m4a")) continue; // repetidos
             int k = (int) Math.round(x.optDouble("abr", x.optDouble("tbr", 0)));
-            Opcao o = nova(s.getKey().equals("webm") ? "WebM (Opus)" : s.getKey().toUpperCase(Locale.ROOT), "Só o áudio · original" + (k > 0 ? ", " + k + " kbps" : ""), texto(x, "format_id"), null);
+            Opcao o = nova(s.getKey().equals("webm") ? "WebM (Opus)" : s.getKey().toUpperCase(Locale.ROOT), "Só o áudio · original" + (k > 0 ? ", " + k + " kbps" : ""), texto(x, "format_id") + "/ba/b", null);
             o.audio = true;
             o.tamanho = tamanho(x, segundos);
         }
