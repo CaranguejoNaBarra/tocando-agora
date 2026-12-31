@@ -28,7 +28,7 @@ public class Toca extends Activity {
     }
     /** Com "video", vira um player sem faixa seguinte e sem capa. */
     private boolean video;
-    @Override protected void onNewIntent(android.content.Intent i) { super.onNewIntent(i); video = i.getBooleanExtra("video", false); musica(); estado(true); }
+    @Override protected void onNewIntent(android.content.Intent i) { super.onNewIntent(i); Log.i("Tocador", getPackageName() + " chamado"); video = i.getBooleanExtra("video", false); musica(); estado(true); }
     private void musica() {
         if (video) { s.setMetadata(new MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, "Vídeo de surfe").putLong(MediaMetadata.METADATA_KEY_DURATION, 201000).build()); return; }
         Bitmap c = Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888);
@@ -42,10 +42,11 @@ public class Toca extends Activity {
             .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, c).build());
     }
     private void estado(boolean toca) {
+        Log.i("Tocador", getPackageName() + " toca=" + toca + " video=" + video + " tela=" + hashCode());
         if (video) { s.setPlaybackState(new PlaybackState.Builder().setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_SEEK_TO).setState(toca ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, 62000, toca ? 1 : 0).build()); return; }
         s.setPlaybackState(new PlaybackState.Builder().setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_SEEK_TO)
             .addCustomAction("aleatorio", "Aleatório", android.R.drawable.ic_menu_sort_by_size).addCustomAction("curtir", "Curtir", android.R.drawable.btn_star_big_on)
             .setState(toca ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, 62000, toca ? 1 : 0).build());
     }
-    @Override protected void onDestroy() { s.release(); super.onDestroy(); }
+    @Override protected void onDestroy() { Log.i("Tocador", getPackageName() + " fechou " + hashCode()); s.release(); super.onDestroy(); }
 }

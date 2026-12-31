@@ -11,7 +11,7 @@ foto() { adb exec-out screencap -p > fotos/$1.png # e uma versão pequena no log
   echo "FOTO $1 $(ffmpeg -v error -i fotos/$1.png -vf "${2:-crop=iw:ih*0.5:0:0,scale=540:-1}" -q:v 5 -f mjpeg - | base64 -w0)"; }
 T=scale=400:-1
 estado() { adb shell dumpsys activity service $P/.Servico | grep -o 'ILHA .*' | tr -d '\r'; }
-erro() { foto erro $T; estado; adb logcat -d > fotos/log.txt; grep -E " Ilha *:|Tocador|AndroidRuntime" fotos/log.txt | tail -40; echo "::error::$1; $(estado | head -2 | tr '\n' '~')"; exit 1; }
+erro() { foto erro $T; estado; adb logcat -d > fotos/log.txt; grep -E " Ilha *:|Tocador|AndroidRuntime|ActivityTaskManager: START|am_|Killing" fotos/log.txt | tail -40; echo "::error::$1; $(estado | head -2 | tr '\n' '~')"; exit 1; }
 confere() { for i in $(seq 50); do estado | grep -qE "$1" && return; sleep .5; done; erro "esperava $1"; }
 toca() { xy=$(estado | grep "^ILHA $1 " | cut -d' ' -f3,4); [ -n "$xy" ] || erro "nao achei $1"; adb shell input tap $xy; sleep 1; }
 folgado() { ! estado | grep APERTO || erro "tem coisa cortada ou sobreposta em $1"; }
@@ -81,7 +81,7 @@ adb shell am start -W -n $S/teste.tocador.Toca; confere "musica=Concha.*player=$
 toca pilula; toca tocar; confere "player=teste.tocador"; sleep 1; foto 40-dois-players; folgado "dois players"
 toca outro; confere "tocando=false.*player=$S"; toca tocar; confere "tocando=true.*player=$S" # voltou a tocar: prioridade dele
 toca outro; confere "player=teste.tocador"; toca outro; confere "player=$S"; toca tocar; confere "tocando=false"; toca outro; confere "player=teste.tocador"
-adb shell input tap 360 1500; adb shell am start -W -n teste.tocador/.Toca --ez video true; confere "estado=2 musica=V.deo.*player=teste.tocador"; sleep 1; foto 41-video-fechada
+adb shell input tap 360 1500; adb shell am start -W -n teste.tocador/.Toca --ez video true; confere "estado=2 musica=V.*deo.*player=teste.tocador"; sleep 1; foto 41-video-fechada
 toca pilula; sleep 1; foto 42-video; folgado video; toca proxima; log "Tocador *: foi para [78]"; toca anterior; log "Tocador *: foi para [56]"
 adb shell am start -W -n $S/teste.tocador.Toca; adb shell am force-stop teste.tocador; confere "player=$S"
 elif [ "$1" = extras ]; then
