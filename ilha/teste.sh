@@ -8,7 +8,7 @@ estado() { adb shell dumpsys activity service $P/.Servico | grep -o 'ILHA .*' | 
 erro() { foto erro scale=400:-1; estado; adb logcat -d > fotos/log.txt; grep -E "Ilha|Tocador|AndroidRuntime" fotos/log.txt | tail -40; echo "::error::$1; $(estado | head -2 | tr '\n' '~')"; exit 1; }
 confere() { for i in $(seq 20); do estado | grep -qE "$1" && return; sleep .5; done; erro "esperava $1"; }
 toca() { xy=$(estado | grep "^ILHA $1 " | cut -d' ' -f3,4); [ -n "$xy" ] || erro "nao achei $1"; adb shell input tap $xy; sleep 1; }
-log() { for i in $(seq 10); do adb logcat -d | grep -q "$1" && return; sleep .5; done; erro "nao chegou $1"; }
+log() { for i in $(seq 10); do adb logcat -d | grep -qE "$1" && return; sleep .5; done; erro "nao chegou $1"; }
 adb shell settings put global hide_error_dialogs 1
 adb install -r ilha.apk && adb install -r tocador.apk || exit 1
 adb shell dumpsys battery unplug
@@ -25,9 +25,9 @@ confere "estado=1 "
 # música de verdade, pela sessão de mídia
 adb shell am start -W -n teste.tocador/.Toca; confere "estado=2 musica=Mar.*tocando=true"; adb shell am start -W -a android.settings.SETTINGS; sleep 1; foto 5-musica
 toca pilula; confere "estado=4"; sleep 1; foto 6-aberta
-toca proxima; log "Tocador: next"; confere "faixa 2"
-toca tocar; log "Tocador: pause"; confere "tocando=false"
-toca tocar; log "Tocador: play"; confere "tocando=true"
+toca proxima; log "Tocador *: next"; confere "faixa 2"
+toca tocar; log "Tocador *: pause"; confere "tocando=false"
+toca tocar; log "Tocador *: play"; confere "tocando=true"
 toca m5; confere "estado=2 .*timer=29[0-9]"; sleep 1; foto 7-musica-e-timer
 toca pilula; confere "estado=4"; toca mais; confere "timer=3[45][0-9]"; toca segura; sleep 1; foto 8-timer-pausado
 A=$(estado | grep -o 'timer=[0-9]*'); sleep 2; [ "$A" = "$(estado | grep -o 'timer=[0-9]*')" ] || erro "o timer pausado andou"
