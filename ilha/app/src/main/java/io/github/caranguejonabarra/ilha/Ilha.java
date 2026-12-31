@@ -144,6 +144,7 @@ class Ilha extends FrameLayout {
         busca.setText("");
         busca.setHint("Ouvindo…");
         painel.findViewById(R.id.microfone).setActivated(true);
+        s.musica.cala(); // antes de abrir o microfone, para a música não entrar na frase
         voz.comeca(som);
         s.atualiza();
         s.adia();
