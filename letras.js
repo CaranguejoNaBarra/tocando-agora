@@ -89,9 +89,10 @@ const fabrica=(raiz,{pos,aoMudar})=>{
  let linhas=null;const prepara=()=>{saco=[];vez=0;V=linhas&&linhas.flatMap(l=>parte(l));linha=-2};
  const mov=t=>t.m??=t.v?fabrica.cenaPalavra(t.v):t.P.length?escolhe(t.P):{antes:0};
  // música com clipe próprio: um canvas só, desenhado conforme o tempo
- const pintaClipe=()=>{const W=raiz.clientWidth,H=raiz.clientHeight,p=pos()+.08;if(!tela?.isConnected){troca();aoMudar(null);tela=document.createElement('canvas');tela.className='clipe';const e=Math.min(devicePixelRatio||1,1.6);tela.width=W*e;tela.height=H*e;cria().append(tela);feito=-1}if(p==feito&&!clipe.vivo?.())return;feito=p;clipe.desenha(tela.g??=tela.getContext('2d',{alpha:!!clipe.alfa}),W,H,p);
-  // celular mais fraco: se os quadros demoram, baixa a resolução
-  const a=performance.now(),q=a-(tela.a||a);tela.a=a;if(q<120){tela.l=(tela.l||0)+(q>27);if((tela.n=(tela.n||0)+1)>=60){if(tela.l>25&&tela.width>W*.8){tela.width=Math.round(tela.width*.75);tela.height=Math.round(tela.height*.75)}tela.n=tela.l=0}}};
+ const pintaClipe=()=>{const W=raiz.clientWidth,H=raiz.clientHeight,p=pos()+.08;if(!tela?.isConnected){troca();aoMudar(null);tela=document.createElement('canvas');tela.className='clipe';const e=Math.min(devicePixelRatio||1,1.6);tela.width=W*e;tela.height=H*e;cria().append(tela);feito=-1}if(p==feito&&!clipe.vivo?.())return;feito=p;
+  // celular mais fraco: se os quadros demoram, baixa a resolução (antes de desenhar, porque mudar o tamanho apaga a tela)
+  const a=performance.now(),q=a-(tela.a||a);tela.a=a;if(q<120){tela.l=(tela.l||0)+(q>27);if((tela.n=(tela.n||0)+1)>=60){if(tela.l>25&&tela.width>W*.8){tela.width=Math.round(tela.width*.75);tela.height=Math.round(tela.height*.75)}tela.n=tela.l=0}}
+  clipe.desenha(tela.g??=tela.getContext('2d',{alpha:!!clipe.alfa}),W,H,p)};
  const quadro=n=>{if(!ligada||n<volta)return;volta=n;requestAnimationFrame(quadro);if(clipe&&!mostra){try{pintaClipe();return}catch(e){console.error(e);clipe=null;linha=-2}}if(!V)return;const p=mostra?(performance.now()-mostra)/1000:pos()+.1;let i=linha>=0&&V[linha]&&V[linha].t-1<=p?linha:-1;while(i+1<V.length&&V[i+1].t-mov(V[i+1]).antes<=p)i++;
   if(i!=linha){linha=i;const L=V[i];if(!L)recado(V.titulo||linhas.titulo,linhas.artista);else if(!L.P.length)recado('♪');else{troca();const W=raiz.clientWidth,H=raiz.clientHeight,m=mov(L);cria();cena={L,m,k:-1,fim:0,o:m.monta({palco,P:L.P,W,H,r:sorte(semente+i*31)})};aoMudar(L.v?'“'+L.P.at(-1).x.replace(/[^\p{L}\p{N}-]/gu,'').toLowerCase()+'”':MOVIMENTOS.indexOf(m)+1+' · '+m.nome)}}
   if(!cena)return;const{L,m}=cena,q=p+m.antes;while(cena.k+1<L.P.length&&L.P[cena.k+1].t<=q){cena.k++;cena.o.entra(cena.k,L.P[cena.k].d)}
