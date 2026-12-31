@@ -85,8 +85,8 @@ const ROT=[[1.15,'onda',0],[3.74,'onda',1],[8,'onda',2],[11.55,'onda',3],[15.05,
 [78.25,'marca'],[78.76,'quarto',{m:4}],[80.95,'mundo'],[82.55,'fumaca',{m:3,w:'azulejo'}],[84.66,'capota'],[86.43,'bilhete'],[87.45,'numero',{i:4,s:'7',v:7,w:'porta'}],[89.07,'fantasma'],[90.14,'pilha',{m:3,f:'Q',c:[BR,'#ff5f93'],w:'vidro',a:[6],o:1}],[92.05,'pilha',{m:5,c:[NE,BR],a:[4],o:1}],[93.86,'numero',{i:0,s:'7',v:7,w:'sala'}],[95.74,'queima'],[97.66,'mascara'],[99.43,'clone'],
 [101.38,'monitor',{m:7,caixa:1,d:LI}],[103.13,'duelo',{m:3,c:[PT,NE,'Q'],w:'sala'}],[105.06,'som',{m:5,w:'porta'}],[106.37,'recibo'],[108.77,'soco',{i:1}],[110.23,'furo'],[112.65,'gotico',{m:5,w:'vidro',d:NE}],[114.46,'mascara'],[116.36,'soco',{v:1}],[119.85,'numero',{i:5,s:'6',v:6,w:'porta'}],
 [123.56,'fumaca',{m:4}],[125.14,'cor'],[127.24,'duelo',{m:3,c:[VM,BR,'A']}],[128.83,'passa',{m:5,w:'sala',f:'Q'}],[130.45,'engole'],[131.06,'azulejo',{a:[2]}],[132.84,'soco',{w:'sala'}],[135.24,'some'],[136.83,'clone'],[138.8,'fim']];
-// ---- 128 por minuto. Medido no áudio do clipe, que começa 4,7 s antes da música do Spotify
-const D=4.7,VER=[[27,28.95],[44.7,45.7],[51.2,52.2],[67.2,68.2],[86.45,87.2],[115.2,115.95],[126.95,127.7],[142.2,143.2]].map(v=>v.map(s=>s-D));
+// ---- 128 por minuto. Medido no áudio do clipe, que começa 4,6 s antes da música do Spotify
+const D=4.6,VER=[[27,28.95],[44.7,45.7],[51.2,52.2],[67.2,68.2],[86.45,87.2],[115.2,115.95],[126.95,127.7],[142.2,143.2]].map(v=>v.map(s=>s-D));
 fazClipe({nome:'Casa',casa:m=>m.uri=='spotify:track:4NYeba5krSe4f8rbR03A8T'||/^underground contra o mundo\b/i.test(m.t)&&!/slow|speed|live|remix/i.test(m.t),roteiro:ROT,min:50,cenas:S,mundos:MUNDO,
  fontes:[['Six Caps'],['Pirata One'],['Rubik Mono One'],['Permanent Marker'],['Orbitron',900]],
  batida:{bt:60/128,t0:23.13-D,baques:[23.13,38.13,53.13,68.13,83.13,113.13,128.13].map(s=>s-D),forca:[[0,0],[18.4,1],[142.8,0]]},
