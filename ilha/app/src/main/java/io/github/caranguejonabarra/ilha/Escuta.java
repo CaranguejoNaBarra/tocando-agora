@@ -149,6 +149,7 @@ class Escuta {
                 r = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, TAXA, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(TAXA, AudioRecord.getMinBufferSize(TAXA, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)));
                 sessao = r.getAudioSessionId();
                 r.startRecording();
+                r.read(new short[BLOCO], 0, BLOCO); // só depois do primeiro som o Android sabe dizer se ele está chegando
                 AudioRecordingConfiguration g = r.getActiveRecordingConfiguration();
                 Log.i("Ilha", "escuta: no ar, calada=" + (g == null ? "?" : g.isClientSilenced()));
                 String t = Settings.Global.getString(s.getContentResolver(), "ilha_escuta");

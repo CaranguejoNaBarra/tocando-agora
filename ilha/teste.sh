@@ -8,11 +8,12 @@
 #   extras   Google, nota, mensagens, fone, tela acesa, bateria
 #   atualiza instala a versão velha e deixa o app se atualizar, sem perder as permissões
 P=io.github.caranguejonabarra.ilha; mkdir -p fotos
+adb() { timeout 90 adb "$@"; local r=$?; [ $r = 124 ] && touch morreu; return $r; } # emulador travado: o adb nunca volta
 foto() { adb exec-out screencap -p > fotos/$1.png # e uma versão pequena no log, para quem não consegue baixar o anexo
   echo "FOTO $1 $(ffmpeg -v error -i fotos/$1.png -vf "${2:-crop=iw:ih*0.5:0:0,scale=540:-1}" -q:v 5 -f mjpeg - | base64 -w0)"; }
 T=scale=400:-1
 estado() { adb shell dumpsys activity service $P/.Servico | grep -o 'ILHA .*' | tr -d '\r'; }
-erro() { [ "$(timeout 10 adb get-state 2>/dev/null)" = device ] || { touch morreu; echo "::warning::o emulador morreu no meio: $1"; exit 1; } # sem isto o adb espera para sempre
+erro() { [ ! -f morreu ] && [ "$(timeout 10 adb get-state 2>/dev/null)" = device ] || { touch morreu; echo "::warning::o emulador morreu no meio: $1"; exit 1; } # sem isto o adb espera para sempre
   foto erro $T; estado; adb logcat -d > fotos/log.txt; grep -E " Ilha *:|Tocador|AndroidRuntime|ActivityTaskManager: START|am_|Killing" fotos/log.txt | tail -40; echo "::error::$1; $(estado | head -2 | tr '\n' '~')"; exit 1; }
 confere() { for i in $(seq 50); do estado | grep -qE "$1" && return; sleep .5; done; erro "esperava $1"; }
 toca() { xy=$(estado | grep "^ILHA $1 " | cut -d' ' -f3,4); [ -n "$xy" ] || erro "nao achei $1"; adb shell input tap $xy; sleep 1; }
