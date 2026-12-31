@@ -17,8 +17,9 @@ adb shell am start -W -n $P/.Tela; sleep 2; foto 1-passos scale=400:-1
 adb shell appops set $P SYSTEM_ALERT_WINDOW allow; adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 # a mesma regra que fez o Play Protect bloquear a primeira versão
 adb shell dumpsys package $P | grep -E "BIND_ACCESSIBILITY|BIND_NOTIFICATION_LISTENER|SMS" && erro "voltou uma permissao que o Play Protect bloqueia"
-adb shell am start -W -a android.settings.SETTINGS; adb shell am start -W -n $P/.Tela; confere "estado=0 "; sleep 2; foto 2-ajustes scale=400:-1
-adb shell am start -W -a android.settings.SETTINGS; sleep 1; foto 3-parada
+adb shell am start -W -n $P/.Tela; confere "estado=0 "; sleep 2; foto 2-ajustes scale=400:-1
+# não usar as Configurações de fundo: elas escondem as janelas dos outros apps
+adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME; sleep 1; foto 3-parada
 if [ "$1" = musica ]; then
 # carregamento
 adb shell dumpsys battery set level 47; adb shell dumpsys battery set ac 1; date +%T
@@ -29,7 +30,7 @@ confere "estado=0 "
 # app que não conta o nome da música
 if [ "$1" = musica ]; then adb shell am start -W -n teste.tocador/.Toca --ez calado true; confere "estado=2 musica=Música tocando"; adb shell am force-stop teste.tocador; confere "tocando=false"; fi
 # música com os mesmos avisos do Spotify
-adb shell am start -W -n teste.tocador/.Toca; confere "estado=2 musica=Mar.*tocando=true"; adb shell am start -W -a android.settings.SETTINGS; sleep 1; foto 5-musica
+adb shell am start -W -n teste.tocador/.Toca; confere "estado=2 musica=Mar.*tocando=true"; sleep 1; foto 5-musica
 toca pilula; confere "estado=4"; sleep 1; foto 6-aberta
 toca proxima; log "Tocador *: next"; confere "faixa 2"
 toca tocar; log "Tocador *: pause"; confere "tocando=false"
@@ -49,10 +50,9 @@ if ! abriu; then
   echo "::error::$X"; exit 1
 fi
 foto 9-notificacoes; adb shell cmd statusbar collapse; sleep 1
-# e o app de baixo recebe toque com a ilha à mostra
-foco() { adb shell dumpsys window | grep -m1 "mCurrentFocus=" | tr -d '\r'; }
-adb shell am start -W --activity-clear-task -n com.android.settings/.Settings; sleep 2; A=$(foco); adb shell input tap 540 800; sleep 3
-[ "$A" = "$(foco)" ] && erro "o toque nao chegou no app de baixo"
+# e o app de baixo recebe toque bem ao lado da pílula
+Y=$(estado | grep '^ILHA pilula' | cut -d' ' -f4); adb logcat -c; adb shell input tap 340 $Y; log "Tocador *: toque"
+adb logcat -c; adb shell input tap 540 $((Y + 80)); log "Tocador *: toque"
 # bloqueio e tela deitada
 adb shell input keyevent 26; sleep 2; adb shell input keyevent 224; sleep 2; foto 10-bloqueio scale=400:-1; adb shell wm dismiss-keyguard; sleep 1
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; confere "estado=0 "; adb shell settings put system user_rotation 0; confere "estado=2 "

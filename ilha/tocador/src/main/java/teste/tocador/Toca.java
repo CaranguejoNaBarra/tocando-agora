@@ -50,5 +50,9 @@ public class Toca extends Activity {
         sendBroadcast(new Intent("com.spotify.music.metadatachanged").putExtra("track", "Maré cheia de nome bem comprido, faixa " + faixa).putExtra("artist", "Os Caranguejos").putExtra("length", 201000));
         sendBroadcast(new Intent("com.spotify.music.playbackstatechanged").putExtra("playing", toca).putExtra("playbackPosition", 62000));
     }
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) {
+        if (e.getAction() == android.view.MotionEvent.ACTION_DOWN) Log.i("Tocador", "toque");
+        return super.dispatchTouchEvent(e);
+    }
     @Override protected void onDestroy() { s.release(); super.onDestroy(); }
 }
