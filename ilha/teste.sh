@@ -92,9 +92,9 @@ adb shell am start -W -n teste.tocador/.Toca; confere "estado=2 musica=Mar.*escu
 toca pilula; confere "estado=4 .*escudo=true"; adb shell input tap 360 900; confere "estado=2 .*escudo=false"; sleep 1; [ "$(dedos)" = "$N" ] || erro "o toque de fechar passou para o app de baixo"
 toca pilula; confere "estado=4 .*escudo=true"; adb shell input swipe 360 300 360 60 150; confere "estado=2 .*escudo=false"; adb shell am start -W -n teste.tocador/.Toca; toca pilula; adb shell input swipe 360 1200 360 700 150; confere "estado=2 .*escudo=false"; sleep 1; [ "$(dedos)" = "$N" ] || erro "arrastar para cima passou para o app de baixo"
 adb shell input tap 360 1000; sleep 1; [ "$(dedos)" -gt "$N" ] || erro "o celular continuou sem toque depois de fechar"
-adb shell settings put global ilha_fone "'Galaxy Buds2 Pro'"; adb shell cmd audio set-ringer-mode SILENT; adb shell cmd media_session volume --stream 2 --set 0; toca pilula; sleep 1; echo "::notice::$(estado | grep -o 'sinais=[^ ]*')"; foto 50-icones; folgado icones; adb shell input tap 360 1500; confere "estado=2 "
-adb shell dumpsys battery unplug; adb shell dumpsys battery set level 22; sleep 1; toca pilula; sleep 1; foto 51-icones-22; folgado icones; adb shell input tap 360 1500; confere "estado=2 "
-adb shell am start -W -n teste.tocador/.Toca; adb shell dumpsys battery set ac 1; adb shell dumpsys battery set level 64; sleep 6; toca pilula; sleep 1; foto 52-icones-carregando; adb shell input tap 360 1500; confere "estado=2 .*escudo=false"
+adb shell settings put global ilha_fone "'Galaxy Buds2 Pro'"; adb shell settings put global ilha_som 0; toca pilula; sleep 1; echo "::notice::$(estado | grep -o 'sinais=[^ ]*')"; foto 50-icones; folgado icones; adb shell input tap 360 1500; confere "estado=2 "
+adb shell dumpsys battery unplug; adb shell dumpsys battery set level 22; adb shell settings put global ilha_som 1; sleep 1; toca pilula; confere "estado=4 .*carga=22"; sleep 1; foto 51-icones-22; folgado icones; adb shell input tap 360 1500; confere "estado=2 "
+adb shell am start -W -n teste.tocador/.Toca; adb shell dumpsys battery set ac 1; adb shell dumpsys battery set level 64; sleep 6; toca pilula; confere "estado=4 .*carga=64"; sleep 1; foto 52-icones-carregando; adb shell input tap 360 1500; confere "estado=2 .*escudo=false"
 elif [ "$1" = extras ]; then
 L=110; lado() { adb shell input swipe $1 $L $2 $L 150; sleep 1; }
 adb shell cmd notification allow_listener $P/$P.Avisos; sleep 2

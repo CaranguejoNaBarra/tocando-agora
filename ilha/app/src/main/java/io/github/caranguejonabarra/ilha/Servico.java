@@ -200,7 +200,7 @@ public class Servico extends AccessibilityService {
         else if (e == Ilha.ABERTA) h.postDelayed(passo, 1000); // hora e velocidade da internet
     }
 
-    void abre() { aberta = true; h.removeCallbacks(tiraAviso); aviso = false; atualiza(); adia(); }
+    void abre() { leCarga(); aberta = true; h.removeCallbacks(tiraAviso); aviso = false; atualiza(); adia(); }
     void fecha() { if (alarme) return; h.removeCallbacks(some); aberta = false; atualiza(); }
     /** Fecha sozinha se ninguém mexer. */
     void adia() { h.removeCallbacks(some); if (!escreve && !ilha.ouvindo()) h.postDelayed(some, 8000); }
@@ -226,9 +226,15 @@ public class Servico extends AccessibilityService {
     int volumeMaximo() { return getSystemService(AudioManager.class).getStreamMaxVolume(AudioManager.STREAM_MUSIC); }
     void som(int v) { getSystemService(AudioManager.class).setStreamVolume(AudioManager.STREAM_MUSIC, v, 0); }
 
-    void avisaCarga() {
+    /** Lê na hora: o aviso do Android de que a carga mudou pode atrasar. */
+    private void leCarga() {
         Intent i = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
-        if (i != null) carga = i.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) * 100 / Math.max(1, i.getIntExtra(BatteryManager.EXTRA_SCALE, 100));
+        if (i == null) return;
+        carga = i.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) * 100 / Math.max(1, i.getIntExtra(BatteryManager.EXTRA_SCALE, 100));
+        ligada = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0;
+    }
+    void avisaCarga() {
+        leCarga();
         avisa(Ilha.CARGA, "Carregando", 4000);
     }
     private void avisa(int tipo, String texto, long dura) {

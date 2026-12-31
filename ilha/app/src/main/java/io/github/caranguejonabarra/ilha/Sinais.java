@@ -19,7 +19,7 @@ public class Sinais extends View {
     public Sinais(Context c, AttributeSet a) { super(c, a); }
 
     void olha(int bat, boolean lig) {
-        int s = getContext().getSystemService(AudioManager.class).getRingerMode(), w = -1, k = -1;
+        int s = android.provider.Settings.Global.getInt(getContext().getContentResolver(), "ilha_som", getContext().getSystemService(AudioManager.class).getRingerMode()), w = -1, k = -1;
         ConnectivityManager c = getContext().getSystemService(ConnectivityManager.class);
         NetworkCapabilities n = c.getNetworkCapabilities(c.getActiveNetwork());
         if (n != null && n.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
