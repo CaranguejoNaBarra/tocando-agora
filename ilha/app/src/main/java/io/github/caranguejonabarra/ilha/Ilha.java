@@ -8,7 +8,7 @@ import android.util.TypedValue;
 import android.view.*;
 import android.widget.*;
 
-/** A pílula preta. O que cresce e encolhe é o desenho; a janela só acompanha no começo e no fim. */
+/** A pílula preta. A janela tem tamanho fixo; o que cresce e encolhe é o desenho, e só ele recebe toque. */
 class Ilha extends FrameLayout {
     static final int ESCONDIDA = 0, PARADA = 1, ATIVA = 2, AVISO = 3, ABERTA = 4;
     private final Servico s;
@@ -23,9 +23,7 @@ class Ilha extends FrameLayout {
     private float meio, topo, altura, vao, extra; // medidas da pílula, em pixels
     private float w, h, vw, vh, alvoW, alvoH;     // tamanho atual, velocidade e destino da mola
     private long antes;
-    private boolean anda;
-    private int telaW;
-    private final Rect lugar = new Rect(); // onde a janela está na tela; o desenho é todo em coordenadas da tela
+    private boolean anda, arrasta;
     private Bitmap capaPronta;
     private float x0, y0;
 
@@ -39,7 +37,7 @@ class Ilha extends FrameLayout {
         painel.setVisibility(INVISIBLE);
         painel.addOnLayoutChangeListener((v, a, b, c, d, e, f, g, i) -> { if (d - b != i - f && estado == ABERTA) post(this::mira); });
 
-        clique(R.id.abre_player, () -> { if (s.musica.abre()) s.fecha(); });
+        clique(R.id.abre_player, () -> { s.fecha(); s.musica.abre(); });
         clique(R.id.anterior, s.musica::anterior);
         clique(R.id.tocar, s.musica::alterna);
         clique(R.id.proxima, s.musica::proxima);
@@ -48,6 +46,23 @@ class Ilha extends FrameLayout {
         clique(R.id.segura, () -> { s.tempo.alterna(); s.atualiza(); });
         clique(R.id.cancela, () -> { s.tempo.cancela(); s.atualiza(); });
         clique(R.id.para, s::silencio);
+        clique(R.id.crono_segura, () -> { s.crono.alterna(); s.atualiza(); });
+        clique(R.id.crono_zera, () -> { s.crono.zera(); s.atualiza(); });
+        clique(R.id.lanterna, s::lanterna);
+        clique(R.id.print, s::print);
+        clique(R.id.bloquear, s::bloqueia);
+        clique(R.id.cronometro, () -> { s.crono.alterna(); s.atualiza(); });
+        clique(R.id.versao, () -> { s.fecha(); s.ajustes(); });
+        ((SeekBar) painel.findViewById(R.id.volume)).setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar b, int p, boolean dedo) { if (dedo) s.som(p); }
+            @Override public void onStartTrackingTouch(SeekBar b) { arrasta = true; }
+            @Override public void onStopTrackingTouch(SeekBar b) { arrasta = false; }
+        });
+        ((SeekBar) painel.findViewById(R.id.trilha)).setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar b, int p, boolean dedo) { if (dedo) texto(R.id.passou, Tempo.relogio(s.musica.duracao * p / 1000, false)); }
+            @Override public void onStartTrackingTouch(SeekBar b) { arrasta = true; }
+            @Override public void onStopTrackingTouch(SeekBar b) { arrasta = false; s.musica.vai(s.musica.duracao * b.getProgress() / 1000); }
+        });
         setOnClickListener(v -> { if (estado != ABERTA) s.abre(); });
         setOnLongClickListener(v -> { if (estado == ABERTA) return false; s.ajustes(); return true; });
     }
@@ -55,21 +70,35 @@ class Ilha extends FrameLayout {
     private void texto(int id, String t) { TextView v = painel.findViewById(id); if (!t.contentEquals(v.getText())) v.setText(t); }
     private void mostra(int id, boolean v) { painel.findViewById(id).setVisibility(v ? VISIBLE : GONE); }
 
-    /** Fica logo abaixo da barra de status: em cima dela o Android não entrega o toque para nós. */
-    void mede(int telaW, float barra, int maisW, int maisH, int maisY) {
-        this.telaW = telaW;
+    /** Onde a câmera está e quanto a pessoa ajustou. */
+    void mede(int telaW, Rect camera, int maisW, int maisH, int maisY) {
         meio = telaW / 2f;
         vao = 26 * dp;
-        altura = Math.max(22, 28 + maisH) * dp;
+        altura = 28 * dp;
+        float centro = 18 * dp;
+        // câmera no canto fica fora da pílula; no meio, fica dentro
+        if (camera != null && !camera.isEmpty() && Math.abs(camera.exactCenterX() - meio) < telaW * .15f) {
+            meio = camera.exactCenterX();
+            vao = Math.min(camera.width(), 90 * dp) + 4 * dp;
+            altura = Math.max(altura, Math.min(camera.height() + 2 * dp, 44 * dp));
+            centro = camera.exactCenterY();
+        }
+        altura = Math.max(22 * dp, altura + maisH * dp);
         extra = maisW * dp;
-        topo = Math.max(0, barra + (3 + maisY) * dp);
+        topo = Math.max(0, Math.max(2 * dp, centro - altura / 2) + maisY * dp);
         capaPronta = null;
         LayoutParams p = (LayoutParams) painel.getLayoutParams();
         p.width = (int) Math.min(telaW - 16 * dp, 400 * dp);
+        p.gravity = Gravity.TOP | Gravity.LEFT;
         p.leftMargin = (int) Math.max(8 * dp, Math.min(meio - p.width / 2f, telaW - 8 * dp - p.width));
         p.topMargin = (int) topo;
         painel.setLayoutParams(p);
-        painel.setPadding(painel.getPaddingLeft(), (int) (16 * dp), painel.getPaddingRight(), painel.getPaddingBottom());
+        painel.setPadding(painel.getPaddingLeft(), 0, painel.getPaddingRight(), painel.getPaddingBottom());
+        View f = painel.findViewById(R.id.faixa);
+        f.getLayoutParams().height = (int) Math.max(altura, 24 * dp);
+        View v = painel.findViewById(R.id.vao);
+        v.getLayoutParams().width = (int) vao;
+        v.requestLayout();
         mira();
     }
 
@@ -87,38 +116,28 @@ class Ilha extends FrameLayout {
         float larga = switch (estado) {
             case ESCONDIDA -> 0;
             case PARADA -> vao + 28 * dp;
-            case ATIVA -> vao + 2 * (s.tempo.tem() ? (s.tempo.falta() >= 3600000 ? 66 : 52) : 36) * dp;
-            case AVISO -> vao + 2 * 96 * dp;
+            case ATIVA -> vao + 2 * Math.max(30 * dp, conta().isEmpty() ? 0 : letra().measureText(conta().replaceAll("\\d", "0")) + 14 * dp);
+            case AVISO -> vao + 2 * Math.max(letra().measureText("Carregando") + 18 * dp, letra().measureText("100%") + 48 * dp);
             default -> painel.getLayoutParams().width;
         };
         alvoW = estado == ABERTA || estado == ESCONDIDA ? larga : Math.min(larga + extra, painel.getLayoutParams().width);
-        alvoH = estado == ABERTA ? Math.max(altura, painel.getMeasuredHeight()) : altura;
-        if (!anda && w == alvoW && h == alvoH) { assenta(); return; } // já está no tamanho certo
+        alvoH = estado == ABERTA ? Math.max(altura, painel.getHeight()) : altura;
+        regiao();
         if (!ValueAnimator.areAnimatorsEnabled()) { w = alvoW; h = alvoH; vw = vh = 0; assenta(); return; }
-        janela(false);
         if (!anda) { anda = true; antes = 0; postOnAnimation(mola); }
     }
-    /** A janela nunca é maior que o necessário: o Android barra o toque nos apps que estiverem debaixo dela, mesmo na parte transparente. */
-    private void janela(boolean parada) {
-        RectF t = new RectF(), o = new RectF();
+    /** Só a pílula (ou o painel aberto) segura o toque; o resto da janela deixa passar para o app de baixo. */
+    private void regiao() {
+        AttachedSurfaceControl a = getRootSurfaceControl();
+        if (a == null) return;
+        RectF t = new RectF();
         caixa(t, alvoW, alvoH);
-        if (!parada) { caixa(o, w, h); t.union(o); t.inset(-10 * dp, -10 * dp); }
+        if (estado != ABERTA) t.inset(-6 * dp, -6 * dp);
         Rect i = new Rect();
         t.roundOut(i);
-        i.intersect(0, 0, telaW, Integer.MAX_VALUE / 2);
-        if (i.equals(lugar) || i.isEmpty()) return;
-        lugar.set(i);
-        s.janela(lugar);
-        requestLayout();
+        a.setTouchableRegion(new Region(i));
     }
-    @Override protected void onMeasure(int a, int b) {
-        setMeasuredDimension(MeasureSpec.getSize(a), MeasureSpec.getSize(b));
-        painel.measure(MeasureSpec.makeMeasureSpec(painel.getLayoutParams().width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
-    }
-    @Override protected void onLayout(boolean m, int a, int b, int c, int d) {
-        int x = ((LayoutParams) painel.getLayoutParams()).leftMargin - lugar.left, y = (int) topo - lugar.top;
-        painel.layout(x, y, x + painel.getMeasuredWidth(), y + painel.getMeasuredHeight());
-    }
+    @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); post(this::regiao); }
 
     private final Runnable mola = new Runnable() {
         @Override public void run() {
@@ -137,16 +156,15 @@ class Ilha extends FrameLayout {
         }
     };
     private void assenta() {
-        janela(true);
         quadro();
         if (estado != ABERTA) painel.setVisibility(INVISIBLE);
         if (estado == ESCONDIDA) setVisibility(GONE);
     }
-    private float aberto() { float tudo = painel.getMeasuredHeight() - altura; return tudo <= 0 ? 0 : Math.max(0, Math.min(1, (h - altura) / tudo)); }
+    private float aberto() { float tudo = painel.getHeight() - altura; return tudo <= 0 ? 0 : Math.max(0, Math.min(1, (h - altura) / tudo)); }
     private void quadro() { painel.setAlpha(Math.max(0, Math.min(1, (aberto() - .35f) / .5f))); invalidate(); }
 
     private void caixa(RectF o, float larg, float alt) {
-        float p = Math.max(0, Math.min(1, painel.getMeasuredHeight() <= altura ? 0 : (alt - altura) / (painel.getMeasuredHeight() - altura)));
+        float p = Math.max(0, Math.min(1, painel.getHeight() <= altura ? 0 : (alt - altura) / (painel.getHeight() - altura)));
         LayoutParams l = (LayoutParams) painel.getLayoutParams();
         float c = meio + (l.leftMargin + l.width / 2f - meio) * p; // câmera fora do centro: o painel volta para dentro da tela
         o.set(c - larg / 2, topo, c + larg / 2, topo + Math.max(0, alt));
@@ -154,8 +172,6 @@ class Ilha extends FrameLayout {
 
     @Override protected void dispatchDraw(Canvas c) {
         if (w < 1) return;
-        c.save();
-        c.translate(-lugar.left, -lugar.top);
         caixa(r, w, h);
         float raio = Math.min(r.height() / 2, 30 * dp);
         tinta.setStyle(Paint.Style.FILL);
@@ -167,7 +183,6 @@ class Ilha extends FrameLayout {
         c.clipPath(borda);
         int a = (int) (255 * Math.max(0, 1 - aberto() * 4));
         if (a > 0) fechada(c, a);
-        c.translate(lugar.left, lugar.top); // os botões já estão no lugar certo da janela
         super.dispatchDraw(c);
         c.restore();
         // um fio claro para a ilha não sumir em fundo preto
@@ -176,14 +191,21 @@ class Ilha extends FrameLayout {
         tinta.setColor(0x24ffffff);
         r.inset(dp / 2, dp / 2);
         c.drawRoundRect(r, raio, raio, tinta);
-        c.restore();
+    }
+
+    /** O tempo que aparece na pílula: timer primeiro, depois cronômetro. */
+    private String conta() { return s.tempo.tem() ? Tempo.relogio(s.tempo.falta(), true) : s.crono.tem() ? Tempo.relogio(s.crono.passou(), false) : ""; }
+    /** O tamanho acompanha a pílula, e a pílula acompanha a largura do texto: assim nada passa por cima da câmera. */
+    private Paint letra() {
+        tinta.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        tinta.setTextSize(Math.min(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 14, getResources().getDisplayMetrics()), altura * .56f));
+        return tinta;
     }
 
     private void fechada(Canvas c, int a) {
         float y = topo + altura / 2, folga = altura * .18f + 2 * dp, lado = altura - 2 * folga + 2 * dp;
         tinta.setStyle(Paint.Style.FILL);
-        tinta.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        tinta.setTextSize(Math.min(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 14, getResources().getDisplayMetrics()), altura * .56f));
+        letra();
         float base = y - (tinta.ascent() + tinta.descent()) / 2, esq = r.left + folga + 2 * dp, dir = r.right - folga - 3 * dp;
         if (estado == AVISO) {
             tinta.setColor(Color.WHITE); tinta.setAlpha(a);
@@ -203,7 +225,7 @@ class Ilha extends FrameLayout {
             return;
         }
         if (estado != ATIVA && estado != ABERTA) return;
-        boolean musica = s.musica.tem(), tempo = s.tempo.tem();
+        boolean musica = s.musica.tem(), tempo = s.tempo.tem(), crono = s.crono.tem();
         if (musica) {
             if (s.musica.capa != null) {
                 if (capaPronta == null) capaPronta = redonda(s.musica.capa, (int) lado);
@@ -215,22 +237,23 @@ class Ilha extends FrameLayout {
                 n.setAlpha(a);
                 n.draw(c);
             }
-        } else if (tempo) {
+        } else if (tempo || crono) {
             tinta.setStyle(Paint.Style.STROKE);
             tinta.setStrokeWidth(2.5f * dp);
             tinta.setStrokeCap(Paint.Cap.ROUND);
             q.set(esq + 2 * dp, y - lado / 2 + 2 * dp, esq + lado - 2 * dp, y + lado / 2 - 2 * dp);
             tinta.setColor(0xff3a3a40); tinta.setAlpha(a);
             c.drawOval(q, tinta);
-            tinta.setColor(0xffffc629); tinta.setAlpha(a);
-            c.drawArc(q, -90, -360 * s.tempo.fracao(), false, tinta);
+            tinta.setColor(tempo ? 0xffffc629 : 0xffffffff); tinta.setAlpha(a);
+            // o cronômetro dá uma volta por minuto
+            c.drawArc(q, -90, tempo ? -360 * s.tempo.fracao() : 360 * (s.crono.passou() % 60000) / 60000f, false, tinta);
             tinta.setStyle(Paint.Style.FILL);
         }
-        if (tempo) {
-            tinta.setColor(0xffffc629); tinta.setAlpha(s.tempo.pausado() ? a * 6 / 10 : a);
+        if (tempo || crono) {
+            tinta.setColor(tempo ? 0xffffc629 : 0xffffffff); tinta.setAlpha((tempo ? s.tempo.pausado() : !s.crono.anda()) ? a * 6 / 10 : a);
             tinta.setFontFeatureSettings("tnum");
             tinta.setTextAlign(Paint.Align.RIGHT);
-            c.drawText(Tempo.relogio(s.tempo.falta(), true), dir, base, tinta);
+            c.drawText(conta(), dir, base, tinta);
             tinta.setTextAlign(Paint.Align.LEFT);
             tinta.setFontFeatureSettings(null);
         } else if (musica) {
@@ -262,12 +285,23 @@ class Ilha extends FrameLayout {
         Musica m = s.musica;
         Tempo t = s.tempo;
         boolean toca = s.tocandoAlarme();
-        setContentDescription(toca ? "Ilha: acabou o tempo" : (m.tem() ? "Ilha: " + m.nome + ", " + m.artista : t.tem() ? "Ilha: timer" : "Ilha") + ". Toque para abrir");
+        setContentDescription(toca ? "Ilha: acabou o tempo" : (m.tem() ? "Ilha: " + m.nome + ", " + m.artista : t.tem() ? "Ilha: timer" : s.crono.tem() ? "Ilha: cronômetro" : "Ilha") + ". Toque para abrir");
         if (estado != ABERTA) { invalidate(); return; }
         mostra(R.id.musica, m.tem() && !toca);
         mostra(R.id.correndo, t.tem() && !toca);
         mostra(R.id.escolher, !t.tem() && !toca);
         mostra(R.id.acabou, toca);
+        mostra(R.id.contando, s.crono.tem() && !toca);
+        mostra(R.id.ferramentas, !toca);
+        mostra(R.id.cronometro, !s.crono.tem());
+        mostra(R.id.versao, !toca && Atualiza.estado == Atualiza.TEM);
+        botao(R.id.crono_segura, s.crono.anda(), "Pausar o cronômetro", "Continuar o cronômetro");
+        painel.findViewById(R.id.lanterna).setActivated(s.acesaLanterna);
+        painel.findViewById(R.id.lanterna).setContentDescription(s.acesaLanterna ? "Apagar a lanterna" : "Acender a lanterna");
+        ((TextView) painel.findViewById(R.id.hora)).setText(android.text.format.DateFormat.getTimeFormat(getContext()).format(new java.util.Date()));
+        ((TextView) painel.findViewById(R.id.bateria)).setText(s.carga + "%");
+        SeekBar vol = painel.findViewById(R.id.volume);
+        if (!arrasta) { vol.setMax(s.volumeMaximo()); vol.setProgress(s.volume()); }
         if (m.tem()) {
             texto(R.id.nome, m.nome);
             texto(R.id.artista, m.artista);
@@ -289,10 +323,11 @@ class Ilha extends FrameLayout {
     void relogios() {
         invalidate();
         if (estado != ABERTA) return;
+        if (s.crono.tem()) texto(R.id.passando, Tempo.relogio(s.crono.passou(), false));
         if (s.tempo.tem()) texto(R.id.falta, Tempo.relogio(s.tempo.falta(), true));
-        if (s.musica.tem() && s.musica.duracao > 0) {
+        if (s.musica.tem() && s.musica.duracao > 0 && !arrasta) {
             long p = s.musica.posicao();
-            ProgressBar b = painel.findViewById(R.id.trilha);
+            SeekBar b = painel.findViewById(R.id.trilha);
             b.setMax(1000);
             b.setProgress((int) (p * 1000 / s.musica.duracao));
             texto(R.id.passou, Tempo.relogio(p, false));
@@ -304,7 +339,7 @@ class Ilha extends FrameLayout {
         if (estado != ABERTA) return true;
         s.adia();
         if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { x0 = e.getRawX(); y0 = e.getRawY(); }
-        return e.getActionMasked() == MotionEvent.ACTION_MOVE && y0 - e.getRawY() > 20 * dp && y0 - e.getRawY() > Math.abs(e.getRawX() - x0);
+        return e.getActionMasked() == MotionEvent.ACTION_MOVE && !arrasta && y0 - e.getRawY() > 20 * dp && y0 - e.getRawY() > Math.abs(e.getRawX() - x0);
     }
     @Override public boolean onTouchEvent(MotionEvent e) {
         int q = e.getActionMasked();
@@ -319,13 +354,32 @@ class Ilha extends FrameLayout {
 
     /** Para o teste automático: em que pé está e onde ficam os botões. */
     void conta(java.io.PrintWriter p) {
-        p.println("ILHA estado=" + estado + " musica=" + s.musica.nome + " tocando=" + s.musica.tocando() + " timer=" + (s.tempo.tem() ? s.tempo.falta() / 1000 : -1) + " alarme=" + s.tocandoAlarme() + " carga=" + s.carga);
+        p.println("ILHA estado=" + estado + " musica=" + s.musica.nome + " tocando=" + s.musica.tocando() + " timer=" + (s.tempo.tem() ? s.tempo.falta() / 1000 : -1) + " alarme=" + s.tocandoAlarme() + " carga=" + s.carga + " crono=" + (s.crono.tem() ? s.crono.passou() / 1000 : -1) + " lanterna=" + s.acesaLanterna);
         p.println("ILHA pilula " + (int) meio + " " + (int) (topo + altura / 2) + " tamanho " + (int) w + "x" + (int) h);
+        if (estado == ABERTA) aperto(painel, p);
         int[] o = new int[2];
-        for (int id : new int[]{R.id.tocar, R.id.proxima, R.id.anterior, R.id.m1, R.id.m5, R.id.mais, R.id.segura, R.id.cancela, R.id.para}) {
+        for (int id : new int[]{R.id.tocar, R.id.proxima, R.id.anterior, R.id.m1, R.id.m5, R.id.mais, R.id.segura, R.id.cancela, R.id.para, R.id.lanterna, R.id.print, R.id.bloquear, R.id.cronometro, R.id.crono_segura, R.id.crono_zera, R.id.versao}) {
             View v = painel.findViewById(id);
             v.getLocationOnScreen(o);
             if (v.isShown()) p.println("ILHA " + getResources().getResourceEntryName(id) + " " + (o[0] + v.getWidth() / 2) + " " + (o[1] + v.getHeight() / 2));
+        }
+    }
+    /** Aponta texto cortado e coisa em cima de coisa no painel aberto. */
+    private void aperto(View v, java.io.PrintWriter p) {
+        if (v.getVisibility() != VISIBLE) return;
+        String n = v.getId() > 0 ? getResources().getResourceEntryName(v.getId()) : v.getClass().getSimpleName();
+        if (v instanceof TextView x && x.getLayout() != null && v.getId() != R.id.nome && v.getId() != R.id.artista
+            && (x.getLayout().getEllipsisCount(0) > 0 || x.getLayout().getLineWidth(0) > x.getWidth() - x.getTotalPaddingLeft() - x.getTotalPaddingRight() + 1 || x.getLayout().getHeight() > x.getHeight() + 1)) p.println("ILHA APERTO cortado " + n + " " + x.getText());
+        if (!(v instanceof ViewGroup g)) return;
+        for (int i = 0; i < g.getChildCount(); i++) {
+            View a = g.getChildAt(i);
+            if (a.getVisibility() != VISIBLE) continue;
+            if (a.getRight() > g.getWidth() + 4 * dp || a.getBottom() > g.getHeight() + 1) p.println("ILHA APERTO fora " + n + " filho " + i);
+            for (int j = i + 1; j < g.getChildCount(); j++) {
+                View b = g.getChildAt(j);
+                if (b.getVisibility() == VISIBLE && a.getLeft() < b.getRight() - 1 && b.getLeft() < a.getRight() - 1 && a.getTop() < b.getBottom() - 1 && b.getTop() < a.getBottom() - 1) p.println("ILHA APERTO sobreposto " + n + " filhos " + i + " e " + j);
+            }
+            aperto(a, p);
         }
     }
 }

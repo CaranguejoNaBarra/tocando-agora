@@ -15,6 +15,7 @@ jobs:
       - run: |
           VERSAO=${{ github.run_number }} gradle -p ilha :app:assembleRelease :tocador:assembleDebug --no-daemon
           cp ilha/app/build/outputs/apk/release/app-release.apk ilha.apk
+          VERSAO=$((${{ github.run_number }} + 1)) gradle -p ilha :app:assembleRelease --no-daemon && cp ilha/app/build/outputs/apk/release/app-release.apk ilha-nova.apk # só para testar a atualização
           cp ilha/tocador/build/outputs/apk/debug/tocador-debug.apk tocador.apk
       - uses: actions/upload-artifact@v4
         with: { name: ilha-sem-assinatura, path: '*.apk' }
@@ -22,7 +23,7 @@ jobs:
     needs: montar
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    strategy: { fail-fast: false, matrix: { parte: [musica, timer] } }
+    strategy: { fail-fast: false, matrix: { parte: [musica, timer, atualiza] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -36,22 +37,26 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: 'ilha-fotos-${{ matrix.parte }}', path: fotos }
-  publicar: # só a partir do main, com a mesma chave dos outros apps
+  publicar: # só a partir do main
     needs: testar
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions: { contents: write }
-    env: { GH_TOKEN: '${{ github.token }}', R: '${{ github.repository }}' }
+    env: { GH_TOKEN: '${{ github.token }}', R: '${{ github.repository }}', CHAVE: '${{ secrets.ILHA_CHAVE }}' }
     steps:
       - uses: actions/download-artifact@v4
         with: { name: ilha-sem-assinatura }
+      # A Ilha tem chave própria, a do primeiro APK. Com outra, o celular recusa a atualização e as permissões se perdem.
       - run: |
           set -euo pipefail
-          id=$(gh api "repos/$R/releases?per_page=100" --jq '[.[]|select(.draft and .name=="chave-de-assinatura")][0].assets[0].id // empty')
-          [ -n "$id" ] || { echo "::error::falta o rascunho chave-de-assinatura"; exit 1; }
-          gh api -H 'Accept: application/octet-stream' "repos/$R/releases/assets/$id" > chave.jks
+          [ -n "$CHAVE" ] || { echo "::error::falta o secret ILHA_CHAVE"; exit 1; }
+          base64 -d <<< "$CHAVE" > chave.jks
           S=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner
-          $S sign --ks chave.jks --ks-pass pass:tocando ilha.apk
+          $S sign --ks chave.jks --ks-pass pass:android ilha.apk
+          $S verify --print-certs ilha.apk | grep -q 3d396e104f2a67e57c3596ed4ca5f8d0013bb755be9c66862d842180b5fe67bc || { echo "::error::chave errada"; exit 1; }
+          echo ${{ github.run_number }} > versao.txt
           # --latest=false: o Tocando agora procura as atualizações dele no lançamento "latest"
-          gh release view ilha --repo "$R" >/dev/null 2>&1 || gh release create ilha --repo "$R" --target "$GITHUB_SHA" --latest=false --title "Ilha para Android" --notes "Baixe ilha.apk e abra no celular. Precisa de Android 12 ou mais novo."
+          gh release view ilha --repo "$R" >/dev/null 2>&1 || gh release create ilha --repo "$R" --target "$GITHUB_SHA" --latest=false --title "Ilha para Android" --notes "Baixe ilha.apk e abra no celular. Precisa de Android 13 ou mais novo."
+          # a versão vai por último: quem procurar no meio do caminho ainda vê a antiga
           gh release upload ilha ilha.apk --repo "$R" --clobber
+          gh release upload ilha versao.txt --repo "$R" --clobber

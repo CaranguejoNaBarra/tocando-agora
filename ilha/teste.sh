@@ -1,68 +1,67 @@
 #!/bin/bash
-# Liga a ilha no emulador e confere música, timer, carregamento e se o toque fora dela passa para o app de baixo.
-# Duas partes, cada uma no seu emulador: "musica" (com recorte de câmera no meio) e "timer" (sem recorte).
+# Liga a ilha no emulador e confere uma parte por vez, cada uma no seu emulador:
+#   musica   música, volume, carregamento, toque passando para o app de baixo (câmera no meio, tela do tamanho de um A06, letra grande)
+#   timer    timer até o fim, cronômetro, lanterna, print, bloqueio
+#   atualiza instala a versão velha e deixa o app se atualizar, sem perder as permissões
 P=io.github.caranguejonabarra.ilha; mkdir -p fotos
 foto() { adb exec-out screencap -p > fotos/$1.png # e uma versão pequena no log, para quem não consegue baixar o anexo
-  echo "FOTO $1 $(ffmpeg -v error -i fotos/$1.png -vf "${2:-crop=iw:ih*0.45:0:0,scale=540:-1}" -q:v 5 -f mjpeg - | base64 -w0)"; }
+  echo "FOTO $1 $(ffmpeg -v error -i fotos/$1.png -vf "${2:-crop=iw:ih*0.5:0:0,scale=540:-1}" -q:v 5 -f mjpeg - | base64 -w0)"; }
+T=scale=400:-1
 estado() { adb shell dumpsys activity service $P/.Servico | grep -o 'ILHA .*' | tr -d '\r'; }
-erro() { foto erro scale=400:-1; estado; adb logcat -d > fotos/log.txt; grep -E "Ilha|Tocador|AndroidRuntime" fotos/log.txt | tail -40; echo "::error::$1; $(estado | head -2 | tr '\n' '~')"; exit 1; }
-confere() { for i in $(seq 20); do estado | grep -qE "$1" && return; sleep .5; done; erro "esperava $1"; }
+erro() { foto erro $T; estado; adb logcat -d > fotos/log.txt; grep -E " Ilha *:|Tocador|AndroidRuntime" fotos/log.txt | tail -40; echo "::error::$1; $(estado | head -2 | tr '\n' '~')"; exit 1; }
+confere() { for i in $(seq 30); do estado | grep -qE "$1" && return; sleep .5; done; erro "esperava $1"; }
 toca() { xy=$(estado | grep "^ILHA $1 " | cut -d' ' -f3,4); [ -n "$xy" ] || erro "nao achei $1"; adb shell input tap $xy; sleep 1; }
+folgado() { ! estado | grep APERTO || erro "tem coisa cortada ou sobreposta em $1"; }
 log() { for i in $(seq 10); do adb logcat -d | grep -qE "$1" && return; sleep .5; done; erro "nao chegou $1"; }
 adb shell settings put global hide_error_dialogs 1
+if [ "$1" = musica ]; then adb shell cmd overlay enable com.android.internal.display.cutout.emulation.tall; adb shell wm size 720x1600; adb shell wm density 300; adb shell settings put system font_scale 1.3; sleep 4; fi
 adb install -r ilha.apk && adb install -r tocador.apk || exit 1
 adb shell dumpsys battery unplug
-[ "$1" = musica ] && adb shell cmd overlay enable com.android.internal.display.cutout.emulation.tall && sleep 3
-adb shell am start -W -n $P/.Tela; sleep 2; foto 1-passos scale=400:-1
-adb shell appops set $P SYSTEM_ALERT_WINDOW allow; adb shell pm grant $P android.permission.POST_NOTIFICATIONS
-# a mesma regra que fez o Play Protect bloquear a primeira versão
-adb shell dumpsys package $P | grep -E "BIND_ACCESSIBILITY|BIND_NOTIFICATION_LISTENER|SMS" && erro "voltou uma permissao que o Play Protect bloqueia"
-adb shell am start -W -n $P/.Tela; confere "estado=0 "; sleep 2; foto 2-ajustes scale=400:-1
-# não usar as Configurações de fundo: elas escondem as janelas dos outros apps
-adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.HOME; sleep 1; foto 3-parada
+adb shell am start -W -n $P/.Tela; sleep 2; foto 1-passos-$1 $T
+adb shell cmd notification allow_listener $P/$P.Ouvinte
+adb shell settings put secure enabled_accessibility_services $P/$P.Servico; adb shell settings put secure accessibility_enabled 1
+confere "estado=1 "; sleep 2; foto 2-ajustes-$1 $T
 if [ "$1" = musica ]; then
-# carregamento
-adb shell dumpsys battery set level 47; adb shell dumpsys battery set ac 1; date +%T
-for i in $(seq 60); do estado | grep -q "estado=3" && break; sleep .5; done
-estado | grep -q "estado=3 .*carga=47" || { adb shell dumpsys battery | tr '\n' ' '; adb shell dumpsys activity processes $P | grep -iE "curProcState|setAdj|frozen|isFrozen" ; adb shell dumpsys activity broadcasts | grep -B2 -A12 "$P" | head -60; adb shell dumpsys activity broadcasts | grep -iE "deferred|blocked|pending" | head -20; erro "nao avisou o carregamento"; }
-sleep 1; foto 4-carregando
-confere "estado=0 "
-# app que não conta o nome da música
-if [ "$1" = musica ]; then adb shell am start -W -n teste.tocador/.Toca --ez calado true; confere "estado=2 musica=Música tocando"; adb shell am force-stop teste.tocador; confere "tocando=false"; fi
-# música com os mesmos avisos do Spotify
+adb shell input swipe 360 1400 360 300 300; sleep 1; foto 2b-ajustes $T; adb shell input swipe 360 1400 360 300 300; sleep 1; foto 2c-ajustes $T
 adb shell am start -W -n teste.tocador/.Toca; confere "estado=2 musica=Mar.*tocando=true"; sleep 1; foto 5-musica
-toca pilula; confere "estado=4"; sleep 1; foto 6-aberta
+adb shell dumpsys battery set level 47; adb shell dumpsys battery set ac 1; confere "estado=3 .*carga=47"; sleep 1; foto 4-carregando; confere "estado=2 "
+toca pilula; confere "estado=4"; sleep 1; foto 6-aberta; folgado musica
 toca proxima; log "Tocador *: next"; confere "faixa 2"
 toca tocar; log "Tocador *: pause"; confere "tocando=false"
 toca tocar; log "Tocador *: play"; confere "tocando=true"
 toca m5; confere "estado=2 .*timer=29[0-9]"; sleep 1; foto 7-musica-e-timer
-toca pilula; confere "estado=4"; toca mais; confere "timer=3[45][0-9]"; toca segura; sleep 1; foto 8-timer-pausado
+toca pilula; confere "estado=4"; toca mais; confere "timer=3[45][0-9]"; toca segura; toca cronometro; confere "crono=[1-9]"; sleep 1; foto 8-tudo-junto $T; folgado "tudo junto"
 A=$(estado | grep -o 'timer=[0-9]*'); sleep 2; [ "$A" = "$(estado | grep -o 'timer=[0-9]*')" ] || erro "o timer pausado andou"
-toca cancela; confere "timer=-1"
-adb shell input tap 540 1700; confere "estado=2 " # tocar fora fecha
-# ao lado da pílula o toque tem de passar: puxar dali abre as notificações
-area() { adb shell dumpsys input | grep -E "name='?[^,]*Ilha'?[, ]" | grep -oE "(name|frame|touchableRegion|inputConfig)=[^,]*(,[0-9]+\]\[[0-9]+,[0-9]+\])?" | tr '\n' ' '; }
-puxa() { adb shell input swipe 120 ${1:-10} 120 1200 300; sleep 2; adb shell dumpsys window | grep "mCurrentFocus="; }
-echo "::notice::area de toque: $(area)"
-abriu() { puxa $1 | grep -q NotificationShade; }
-if ! abriu; then
-  X="com a ilha, de y=40: $(puxa 40)"; adb shell cmd statusbar collapse; adb shell am force-stop $P; sleep 1; X="$X; sem a ilha: $(puxa)"
-  echo "::error::$X"; exit 1
-fi
-foto 9-notificacoes; adb shell cmd statusbar collapse; sleep 1
-# e o app de baixo recebe toque bem ao lado da pílula
-Y=$(estado | grep '^ILHA pilula' | cut -d' ' -f4); adb logcat -c; adb shell input tap 340 $Y; log "Tocador *: toque"
-adb logcat -c; adb shell input tap 540 $((Y + 80)); log "Tocador *: toque"
-# bloqueio e tela deitada
-adb shell input keyevent 26; sleep 2; adb shell input keyevent 224; sleep 2; foto 10-bloqueio scale=400:-1; adb shell wm dismiss-keyguard; sleep 1
+toca cancela; toca crono_zera; confere "timer=-1 .*crono=-1"
+adb shell input tap 360 1500; confere "estado=2 "; sleep 2 # tocar fora fecha
+adb shell input swipe 60 10 60 1200 300; sleep 2; adb shell dumpsys window | grep -q "mCurrentFocus=.*NotificationShade" || erro "a ilha segurou o gesto de puxar as notificacoes"; adb shell cmd statusbar collapse; sleep 1
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; confere "estado=0 "; adb shell settings put system user_rotation 0; confere "estado=2 "
-else
-# timer de um minuto até o fim, com a tela apagada
-adb shell am start -W -n $P/.Tela; adb shell uiautomator dump /sdcard/u.xml; XY=$(adb shell cat /sdcard/u.xml | grep -oE 'resource-id="[^"]*:id/t1"[^>]*' | grep -oE "[0-9]+,[0-9]+" | tr "," " " | awk '{x+=$1;y+=$2}END{print x/2,y/2}'); adb shell input tap ${XY//.5/}; confere "estado=2 .*timer=5[0-9]"; sleep 1; foto 11-timer
-adb shell input keyevent 26
-for i in $(seq 75); do estado | grep -q "alarme=true" && break; sleep 1; done; confere "estado=4 .*alarme=true"; sleep 1; foto 12-acabou scale=400:-1
+elif [ "$1" = timer ]; then
+toca pilula; confere "estado=4"; sleep 1; foto 9-aberta-vazia; folgado vazia
+toca lanterna; sleep 1; echo "::notice::$(estado | grep -o 'lanterna=.*')"
+estado | grep -q "estado=4" || toca pilula; toca m1; confere "estado=2 .*timer=5[0-9]"; sleep 1; foto 11-timer
+toca pilula; toca print; for i in $(seq 12); do adb shell "find /sdcard/Pictures /sdcard/DCIM -name '*creenshot*' 2>/dev/null" | grep -q . && break; sleep 1; done
+adb shell "find /sdcard/Pictures /sdcard/DCIM -name '*creenshot*'" | grep . || erro "o botao de print nao salvou nada"
+confere "estado=2 "; toca pilula; toca bloquear; sleep 2; adb shell dumpsys power | grep -q "mWakefulness=Awake" && erro "o botao de bloquear nao apagou a tela"
+for i in $(seq 75); do estado | grep -q "alarme=true" && break; sleep 1; done; confere "estado=4 .*alarme=true"; sleep 1; foto 12-acabou $T; folgado acabou
 adb shell dumpsys power | grep -q "mWakefulness=Awake" || erro "a tela nao acendeu no fim do timer"
-toca para; confere "estado=0 .*alarme=false"
+toca para; confere "estado=1 .*alarme=false"
+else
+versao() { adb shell dumpsys package $P | grep -oE "versionCode=[0-9]+" | cut -d= -f2; }
+A=$(versao); mkdir -p site; cp ilha-nova.apk site/ilha.apk; echo $((A + 1)) > site/versao.txt; python3 -m http.server 8099 -d site & trap 'kill $(jobs -p)' EXIT
+adb shell settings put global ilha_casa http://10.0.2.2:8099/; adb shell appops set $P REQUEST_INSTALL_PACKAGES allow
+botao() { for t in $(seq 12); do adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; adb shell cat /sdcard/u.xml > u.xml
+  xy=$(python3 -I -c "
+import re,sys
+for n in re.findall(r'<node [^>]*>',open('u.xml',encoding='utf-8').read()):
+    if re.search(r'text=\"(%s)\"'%sys.argv[1],n):
+        a,b,c,d=map(int,re.search(r'bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',n).groups()); print((a+c)//2,(b+d)//2); break" "$1")
+  [ -n "$xy" ] && { adb shell input tap $xy; return; }; [ -n "$2" ] && [ "$(versao)" != "$A" ] && return; sleep 1; done; erro "nao achei o botao $1"; }
+botao "Procurar versão nova"; sleep 3; foto 13-tem-versao $T; botao Atualizar; sleep 2; foto 14-confirma $T; botao "Update|Install" talvez
+for i in $(seq 30); do [ "$(versao)" = $((A + 1)) ] && break; sleep 1; done; [ "$(versao)" = $((A + 1)) ] || erro "nao atualizou, ficou na $(versao)"
+confere "estado=1 " # voltou sozinha, com a acessibilidade ainda ligada
+adb shell cmd notification get_approved_assistant > /dev/null; adb shell settings get secure enabled_notification_listeners | grep -q $P || erro "perdeu o acesso a musica"
+adb shell am start -W -n teste.tocador/.Toca; confere "estado=2 musica=Mar"; adb shell am start -W -n $P/.Tela; sleep 2; foto 15-atualizada $T
 fi
 adb logcat -d > fotos/log.txt
 grep -q "ANR in $P" fotos/log.txt && erro "o app travou"

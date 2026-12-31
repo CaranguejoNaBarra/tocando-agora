@@ -1,35 +1,33 @@
 package io.github.caranguejonabarra.ilha;
 
-import android.app.*;
+import android.accessibilityservice.AccessibilityService;
 import android.content.*;
-import android.content.pm.ServiceInfo;
 import android.content.res.Configuration;
 import android.graphics.*;
+import android.hardware.camera2.*;
+import android.hardware.display.DisplayManager;
 import android.media.*;
 import android.os.*;
-import android.provider.Settings;
 import android.util.Log;
 import android.view.*;
+import android.view.accessibility.AccessibilityEvent;
+import android.widget.Toast;
 import java.io.*;
 
-/** Mantém a ilha na tela e decide o que ela mostra. */
-public class Servico extends Service {
+/** Mantém a ilha na tela e decide o que ela mostra. É de acessibilidade só porque o Android exige isso para desenhar na barra de status. */
+public class Servico extends AccessibilityService {
     static Servico eu;
     static SharedPreferences opcoes(Context c) { return c.getSharedPreferences("opcoes", MODE_PRIVATE); }
-
-    static boolean podeLigar(Context c) { return Settings.canDrawOverlays(c) && opcoes(c).getBoolean("ligada", true); }
-    /** Liga ou desliga conforme a permissão e a chave da tela de ajustes. */
-    static void acerta(Context c) {
-        Intent i = new Intent(c, Servico.class);
-        try { if (!podeLigar(c)) c.stopService(i); else if (eu == null) c.startForegroundService(i); } catch (RuntimeException e) { Log.w("Ilha", "não ligou: " + e); }
-    }
 
     private final Handler h = new Handler(Looper.getMainLooper());
     Musica musica;
     Tempo tempo;
+    Cronometro crono;
+    boolean acesaLanterna;
+    private String luzTraseira;
+    private boolean oculta; // escondida um instante para não sair no print
     int carga;
     private Ilha ilha;
-    private WindowManager.LayoutParams p;
     private Bitmap ultimaCapa;
     private boolean aberta, aviso, alarme, acesa = true, deitada;
     private MediaPlayer som;
@@ -46,52 +44,26 @@ public class Servico extends Service {
 
     private final BroadcastReceiver sistema = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
-            Log.i("Ilha", "aviso " + i.getAction() + " " + i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1));
             switch (String.valueOf(i.getAction())) {
                 case Intent.ACTION_BATTERY_CHANGED -> carga = i.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) * 100 / Math.max(1, i.getIntExtra(BatteryManager.EXTRA_SCALE, 100));
-                case Intent.ACTION_POWER_CONNECTED -> avisaCarga();
+                case Intent.ACTION_POWER_CONNECTED -> { if (opcoes(c).getBoolean("com_carga", true)) avisaCarga(); }
                 case Intent.ACTION_POWER_DISCONNECTED -> { h.removeCallbacks(tiraAviso); tiraAviso.run(); }
                 case Intent.ACTION_SCREEN_OFF -> { acesa = false; if (alarme) silencio(); aberta = false; atualiza(); }
-                case Intent.ACTION_SCREEN_ON -> { acesa = true; atualiza(); }
+                case Intent.ACTION_SCREEN_ON -> { acesa = true; atualiza(); Atualiza.procura(c, false); }
             }
         }
     };
 
-    @Override public int onStartCommand(Intent i, int flags, int id) {
-        notifica();
-        if (i != null && "parar".equals(i.getAction())) silencio();
-        if (!podeLigar(this)) stopSelf();
-        return START_STICKY;
-    }
-    /** O Android exige um aviso fixo; quando o timer acaba, é nele que dá para parar com o celular bloqueado. */
-    private void notifica() {
-        NotificationManager m = getSystemService(NotificationManager.class);
-        m.createNotificationChannel(new NotificationChannel("ilha", "Ilha ligada", NotificationManager.IMPORTANCE_MIN));
-        NotificationChannel t = new NotificationChannel("timer", "Fim do timer", NotificationManager.IMPORTANCE_HIGH);
-        t.setSound(null, null); // o som é tocado aqui
-        m.createNotificationChannel(t);
-        // desbloqueado, o botão está na própria ilha, e o aviso só taparia ela
-        boolean grita = alarme && getSystemService(KeyguardManager.class).isKeyguardLocked();
-        Notification.Builder b = new Notification.Builder(this, grita ? "timer" : "ilha").setSmallIcon(R.drawable.nota).setContentTitle(alarme ? "Acabou o tempo" : "Ilha ligada")
-            .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE).setVisibility(Notification.VISIBILITY_PUBLIC)
-            .setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, Tela.class), PendingIntent.FLAG_IMMUTABLE));
-        if (alarme) b.setCategory(Notification.CATEGORY_ALARM).addAction(new Notification.Action.Builder(null, "Parar",
-            PendingIntent.getService(this, 2, new Intent(this, Servico.class).setAction("parar"), PendingIntent.FLAG_IMMUTABLE)).build());
-        if (Build.VERSION.SDK_INT >= 34) startForeground(1, b.build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE); else startForeground(1, b.build());
-    }
-    @Override public IBinder onBind(Intent i) { return null; }
-
-    @Override public void onCreate() {
-        super.onCreate();
-        notifica();
-        if (!podeLigar(this)) { stopSelf(); return; }
+    @Override protected void onServiceConnected() {
+        if (ilha != null) return;
         tempo = new Tempo(this);
+        crono = new Cronometro(opcoes(this));
         musica = new Musica(this, this::atualiza);
         ilha = new Ilha(this);
         ilha.setVisibility(View.GONE);
         acesa = getSystemService(PowerManager.class).isInteractive();
-        p = new WindowManager.LayoutParams(1, 1,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+        WindowManager.LayoutParams p = new WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, (int) (460 * getResources().getDisplayMetrics().density),
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
                 | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS | WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
             PixelFormat.TRANSLUCENT);
@@ -99,7 +71,6 @@ public class Servico extends Service {
         p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
         p.setFitInsetsTypes(0);
         p.setTitle("Ilha");
-        if (Build.VERSION.SDK_INT >= 34) p.setCanPlayMoveAnimation(false);
         getSystemService(WindowManager.class).addView(ilha, p);
         IntentFilter f = new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
         for (String a : new String[]{Intent.ACTION_POWER_CONNECTED, Intent.ACTION_POWER_DISCONNECTED, Intent.ACTION_SCREEN_OFF, Intent.ACTION_SCREEN_ON}) f.addAction(a);
@@ -107,14 +78,16 @@ public class Servico extends Service {
         eu = this;
         mede();
         musica.liga();
+        CameraManager k = getSystemService(CameraManager.class);
+        try {
+            for (String i : k.getCameraIdList()) if (Boolean.TRUE.equals(k.getCameraCharacteristics(i).get(CameraCharacteristics.FLASH_INFO_AVAILABLE))) { luzTraseira = i; break; }
+        } catch (CameraAccessException | RuntimeException e) { Log.w("Ilha", "lanterna: " + e); }
+        k.registerTorchCallback(flash, h);
+        Atualiza.procura(this, false);
         if (tempo.venceu()) acabou();
         Log.i("Ilha", "ilha no ar");
     }
-    /** Encaixa a janela no pedaço da tela que a ilha está usando. */
-    void janela(Rect r) {
-        p.x = r.left; p.y = r.top; p.width = r.width(); p.height = r.height();
-        if (ilha != null && ilha.isAttachedToWindow()) getSystemService(WindowManager.class).updateViewLayout(ilha, p);
-    }
+    @Override public boolean onUnbind(Intent i) { desmonta(); return false; }
     @Override public void onDestroy() { desmonta(); super.onDestroy(); }
     private void desmonta() {
         if (ilha == null) return;
@@ -122,6 +95,7 @@ public class Servico extends Service {
         silencio();
         h.removeCallbacksAndMessages(null);
         musica.desliga();
+        getSystemService(CameraManager.class).unregisterTorchCallback(flash);
         h.removeCallbacksAndMessages(null);
         unregisterReceiver(sistema);
         getSystemService(WindowManager.class).removeViewImmediate(ilha);
@@ -130,12 +104,12 @@ public class Servico extends Service {
 
     void mede() {
         if (ilha == null) return;
-        Rect tela = getSystemService(WindowManager.class).getMaximumWindowMetrics().getBounds();
+        Rect tela = getSystemService(WindowManager.class).getMaximumWindowMetrics().getBounds(), camera = null;
         deitada = tela.width() > tela.height();
-        int id = getResources().getIdentifier("status_bar_height", "dimen", "android");
-        float barra = id > 0 ? getResources().getDimensionPixelSize(id) : 28 * getResources().getDisplayMetrics().density;
+        DisplayCutout d = getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY).getCutout();
+        if (d != null && !deitada) camera = d.getBoundingRectTop();
         SharedPreferences o = opcoes(this);
-        ilha.mede(tela.width(), barra, o.getInt("largura", 0), o.getInt("altura", 0), o.getInt("topo", 0));
+        ilha.mede(tela.width(), camera, o.getInt("largura", 0), o.getInt("altura", 0), o.getInt("topo", 0));
         atualiza();
     }
     @Override public void onConfigurationChanged(Configuration c) { super.onConfigurationChanged(c); aberta = aberta && alarme; mede(); }
@@ -143,8 +117,9 @@ public class Servico extends Service {
     void atualiza() {
         if (ilha == null) return;
         if (musica.capa != ultimaCapa) { ultimaCapa = musica.capa; ilha.capaNova(); }
-        int e = deitada && !alarme ? Ilha.ESCONDIDA : aberta ? Ilha.ABERTA : aviso ? Ilha.AVISO : musica.tem() || tempo.tem() ? Ilha.ATIVA
-            : opcoes(this).getBoolean("parada", false) ? Ilha.PARADA : Ilha.ESCONDIDA;
+        boolean toca = musica.tem() && opcoes(this).getBoolean("com_musica", true);
+        int e = (deitada && !alarme) || oculta ? Ilha.ESCONDIDA : aberta ? Ilha.ABERTA : aviso ? Ilha.AVISO : toca || tempo.tem() || crono.tem() ? Ilha.ATIVA
+            : opcoes(this).getBoolean("parada", true) ? Ilha.PARADA : Ilha.ESCONDIDA;
         ilha.vai(e);
         agenda();
     }
@@ -153,9 +128,9 @@ public class Servico extends Service {
         h.removeCallbacks(passo);
         int e = ilha.estado();
         if (!acesa || e == Ilha.ESCONDIDA) return;
-        boolean ondas = e == Ilha.ATIVA && musica.tocando() && !tempo.tem();
+        boolean ondas = e == Ilha.ATIVA && musica.tocando() && !tempo.tem() && !crono.tem();
         if (ondas) h.postDelayed(passo, 66);
-        else if ((tempo.tem() && !tempo.pausado()) || (e == Ilha.ABERTA && musica.tocando())) h.postDelayed(passo, 250);
+        else if ((tempo.tem() && !tempo.pausado()) || crono.anda() || (e == Ilha.ABERTA && musica.tocando())) h.postDelayed(passo, 250);
     }
 
     void abre() { aberta = true; h.removeCallbacks(tiraAviso); aviso = false; atualiza(); adia(); }
@@ -163,6 +138,26 @@ public class Servico extends Service {
     /** Fecha sozinha se ninguém mexer. */
     void adia() { h.removeCallbacks(some); h.postDelayed(some, 8000); }
     void ajustes() { startActivity(new Intent(this, Tela.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+
+    private final CameraManager.TorchCallback flash = new CameraManager.TorchCallback() {
+        @Override public void onTorchModeChanged(String i, boolean v) { if (i.equals(luzTraseira)) { acesaLanterna = v; atualiza(); } }
+    };
+    void lanterna() {
+        try { if (luzTraseira != null) { getSystemService(CameraManager.class).setTorchMode(luzTraseira, !acesaLanterna); return; } }
+        catch (CameraAccessException | RuntimeException e) { Log.w("Ilha", "lanterna: " + e); }
+        Toast.makeText(this, "A lanterna não está disponível agora", Toast.LENGTH_SHORT).show();
+    }
+    void print() {
+        aberta = false;
+        oculta = true;
+        atualiza();
+        h.postDelayed(() -> performGlobalAction(GLOBAL_ACTION_TAKE_SCREENSHOT), 700);
+        h.postDelayed(() -> { oculta = false; atualiza(); }, 2200);
+    }
+    void bloqueia() { fecha(); performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN); }
+    int volume() { return getSystemService(AudioManager.class).getStreamVolume(AudioManager.STREAM_MUSIC); }
+    int volumeMaximo() { return getSystemService(AudioManager.class).getStreamMaxVolume(AudioManager.STREAM_MUSIC); }
+    void som(int v) { getSystemService(AudioManager.class).setStreamVolume(AudioManager.STREAM_MUSIC, v, 0); }
 
     void avisaCarga() {
         carga = getSystemService(BatteryManager.class).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY);
@@ -193,9 +188,8 @@ public class Servico extends Service {
             try { som.setAudioAttributes(a); som.setDataSource(this, x); som.setLooping(true); som.prepare(); som.start(); break; }
             catch (IOException | RuntimeException e) { Log.w("Ilha", "sem som: " + e); som.release(); som = null; }
         }
-        getSystemService(Vibrator.class).vibrate(VibrationEffect.createWaveform(new long[]{0, 500, 500}, 0), a);
+        getSystemService(Vibrator.class).vibrate(VibrationEffect.createWaveform(new long[]{0, 500, 500}, 0), new VibrationAttributes.Builder().setUsage(VibrationAttributes.USAGE_ALARM).build());
         h.postDelayed(cala, 60000);
-        notifica();
         atualiza();
     }
     void silencio() {
@@ -206,18 +200,15 @@ public class Servico extends Service {
         getSystemService(Vibrator.class).cancel();
         if (luz != null && luz.isHeld()) luz.release();
         luz = null;
-        if (eu != null) notifica();
         atualiza();
     }
 
     /** O despertador do Android chama aqui quando o timer vence, mesmo com o celular dormindo. */
     public static class Despertou extends BroadcastReceiver {
-        @Override public void onReceive(Context c, Intent i) { if (eu == null) acerta(c); else if (eu.tempo.venceu()) eu.acabou(); }
-    }
-    /** Volta sozinha depois que o celular reinicia ou o app é atualizado. */
-    public static class Inicio extends BroadcastReceiver {
-        @Override public void onReceive(Context c, Intent i) { if (podeLigar(c)) acerta(c); }
+        @Override public void onReceive(Context c, Intent i) { if (eu != null && eu.tempo.venceu()) eu.acabou(); }
     }
 
+    @Override public void onAccessibilityEvent(AccessibilityEvent e) { /* não pede nenhum */ }
+    @Override public void onInterrupt() { }
     @Override protected void dump(FileDescriptor f, PrintWriter p, String[] a) { if (ilha != null) ilha.conta(p); }
 }

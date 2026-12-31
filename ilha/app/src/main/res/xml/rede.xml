@@ -1,0 +1,5 @@
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false"/>
+    <!-- endereço que só existe dentro do emulador, para o teste da atualização -->
+    <domain-config cleartextTrafficPermitted="true"><domain includeSubdomains="false">10.0.2.2</domain></domain-config>
+</network-security-config>

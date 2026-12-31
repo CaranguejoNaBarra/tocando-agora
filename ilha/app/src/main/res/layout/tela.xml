@@ -1,46 +1,73 @@
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
-<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingStart="20dp" android:paddingEnd="20dp" android:paddingTop="28dp" android:paddingBottom="32dp">
-    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Ilha" android:textColor="#ffffff" android:textSize="44sp" android:fontFamily="sans-serif-black"/>
-    <TextView android:id="@+id/situacao" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/espuma" android:textSize="17sp"/>
-
-    <LinearLayout android:id="@+id/passo1" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:padding="18dp" android:orientation="vertical" android:background="@drawable/cartao">
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Fazer a ilha aparecer" android:textColor="#ffffff" android:textSize="20sp" android:fontFamily="sans-serif-medium"/>
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:layout_marginBottom="14dp" android:text="Procure Ilha na lista e ligue “aparecer sobre outros apps”. É a mesma permissão do Tocando agora." android:textColor="@color/espuma" android:textSize="16sp"/>
-        <Button android:id="@+id/liga_ilha" style="@style/Acao" android:text="Permitir" android:textAllCaps="false" android:stateListAnimator="@null"/>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true" android:fitsSystemWindows="true">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingBottom="32dp">
+    <!-- o título fica à esquerda e o desenho à direita, longe da ilha de verdade, que está no topo -->
+    <FrameLayout android:layout_width="match_parent" android:layout_height="210dp">
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/praia" android:scaleType="centerCrop" android:importantForAccessibility="no"/>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="22dp" android:layout_marginTop="44dp" android:text="Ilha" android:textColor="@color/tinta" android:textSize="46dp" android:fontFamily="sans-serif-black"/>
+    </FrameLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingStart="16dp" android:paddingEnd="16dp">
+    <TextView android:id="@+id/situacao" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingStart="6dp" android:paddingEnd="6dp" android:textColor="@color/tinta" android:textSize="18sp"/>
+    <LinearLayout android:id="@+id/passo1" style="@style/Cartao" >
+        <TextView style="@style/Titulo" android:text="1. Fazer a ilha aparecer"/>
+        <TextView android:id="@+id/passo1_texto" style="@style/Texto" android:text="Em Acessibilidade, entre em Apps instalados, toque em Ilha e ligue. Ela não lê sua tela."/>
+        <Button android:id="@+id/liga_ilha" style="@style/Acao" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="14dp" android:text="Abrir Acessibilidade" android:textAllCaps="false" android:stateListAnimator="@null" />
     </LinearLayout>
-    <LinearLayout android:id="@+id/passo2" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:padding="18dp" android:orientation="vertical" android:background="@drawable/cartao">
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Mostrar o nome da música" android:textColor="#ffffff" android:textSize="20sp" android:fontFamily="sans-serif-medium"/>
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:layout_marginBottom="14dp" android:text="No Spotify, abra Configurações e ligue “Status de transmissão do dispositivo” (Device Broadcast Status). Depois troque de música. Sem isso a Ilha ainda aparece e controla a música, só não sabe o nome." android:textColor="@color/espuma" android:textSize="16sp"/>
-        <Button android:id="@+id/liga_musica" style="@style/Acao" android:text="Abrir o Spotify" android:textAllCaps="false" android:stateListAnimator="@null"/>
+    <LinearLayout android:id="@+id/passo2" style="@style/Cartao" >
+        <TextView style="@style/Titulo" android:text="2. Mostrar a música"/>
+        <TextView android:id="@+id/passo2_texto" style="@style/Texto" android:text="O Android só conta o que está tocando para quem tem acesso às notificações. A Ilha não recebe nenhuma delas."/>
+        <Button android:id="@+id/liga_musica" style="@style/Acao" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="14dp" android:text="Permitir" android:textAllCaps="false" android:stateListAnimator="@null" />
     </LinearLayout>
-    <LinearLayout android:id="@+id/preso" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:padding="18dp" android:orientation="vertical" android:background="@drawable/cartao">
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Apareceu “configuração restrita”?" android:textColor="#ffffff" android:textSize="20sp" android:fontFamily="sans-serif-medium"/>
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:layout_marginBottom="14dp" android:text="O Android faz isso com app baixado fora da Play Store. Abra os dados do app, toque nos três pontinhos no canto e em Permitir configurações restritas. Os três pontinhos só aparecem depois que o aviso já apareceu uma vez." android:textColor="@color/espuma" android:textSize="16sp"/>
-        <Button android:id="@+id/libera" style="@style/Acao" android:text="Abrir dados do app" android:textAllCaps="false" android:stateListAnimator="@null"/>
+    <LinearLayout android:id="@+id/preso" style="@style/Cartao" >
+        <TextView style="@style/Titulo" android:text="Apareceu “configuração restrita”?"/>
+        <TextView android:id="@+id/preso_texto" style="@style/Texto" android:text="Abra os dados do app, toque nos três pontinhos no canto e em Permitir configurações restritas. Os pontinhos só aparecem depois que o aviso já apareceu uma vez."/>
+        <Button android:id="@+id/libera" style="@style/Acao" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="14dp" android:text="Abrir dados do app" android:textAllCaps="false" android:stateListAnimator="@null" />
     </LinearLayout>
-
-    <Switch android:id="@+id/ligada" android:layout_width="match_parent" android:layout_height="56dp" android:layout_marginTop="14dp" android:text="Ilha ligada" android:textColor="#ffffff" android:textSize="18sp"/>
-    <LinearLayout android:id="@+id/ajustes" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:orientation="vertical">
-        <TextView style="@style/Rotulo" android:text="Começar um timer (minutos)"/>
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp">
-            <TextView android:id="@+id/t1" style="@style/Minutos" android:text="1" android:contentDescription="Timer de 1 minuto"/>
-            <TextView android:id="@+id/t5" style="@style/Minutos" android:text="5" android:contentDescription="Timer de 5 minutos"/>
-            <TextView android:id="@+id/t10" style="@style/Minutos" android:text="10" android:contentDescription="Timer de 10 minutos"/>
-            <TextView android:id="@+id/t15" style="@style/Minutos" android:text="15" android:contentDescription="Timer de 15 minutos"/>
-            <TextView android:id="@+id/t30" style="@style/Minutos" android:text="30" android:contentDescription="Timer de 30 minutos"/>
+    <LinearLayout android:id="@+id/nova" style="@style/Cartao" >
+        <TextView style="@style/Titulo" android:text="Atualização"/>
+        <TextView android:id="@+id/nova_texto" style="@style/Texto" android:text=""/>
+        <Button android:id="@+id/atualizar" style="@style/Acao" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="14dp" android:text="Procurar versão nova" android:textAllCaps="false" android:stateListAnimator="@null" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/ajustes" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+    <LinearLayout style="@style/Cartao">
+        <TextView style="@style/Titulo" android:text="Tamanho e posição"/>
+        <TextView style="@style/Texto" android:text="Olhe para o topo da tela: ela muda na hora."/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:gravity="center_vertical">
+            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Largura" android:textColor="@color/tinta" android:textSize="16sp"/>
+            <TextView android:id="@+id/largura_menos" style="@style/Passinho" android:text="−" android:contentDescription="Diminuir: Largura"/>
+            <TextView android:id="@+id/largura" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="44dp" android:gravity="center" android:textColor="@color/tinta" android:textSize="17sp" android:fontFamily="sans-serif-medium"/>
+            <TextView android:id="@+id/largura_mais" style="@style/Passinho" android:text="+" android:contentDescription="Aumentar: Largura"/>
         </LinearLayout>
-        <TextView style="@style/Rotulo" android:text="Largura"/>
-        <SeekBar android:id="@+id/largura" style="@style/Barra" android:max="60" android:contentDescription="Largura da ilha"/>
-        <TextView style="@style/Rotulo" android:text="Altura"/>
-        <SeekBar android:id="@+id/altura" style="@style/Barra" android:max="24" android:contentDescription="Altura da ilha"/>
-        <TextView style="@style/Rotulo" android:text="Distância do topo"/>
-        <SeekBar android:id="@+id/topo" style="@style/Barra" android:max="60" android:contentDescription="Distância do topo"/>
-        <Switch android:id="@+id/parada" android:layout_width="match_parent" android:layout_height="56dp" android:layout_marginTop="10dp" android:text="Mostrar mesmo sem nada acontecendo" android:textColor="@color/espuma" android:textSize="16sp"/>
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp">
-            <Button android:id="@+id/testa" style="@style/Acao" android:text="Ver carregando" android:textAllCaps="false" android:stateListAnimator="@null"/>
-            <Button android:id="@+id/padrao" style="@style/Acao" android:layout_marginStart="10dp" android:background="@drawable/ficha" android:textColor="#ffffff" android:text="Tamanho original" android:textAllCaps="false" android:stateListAnimator="@null"/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:gravity="center_vertical">
+            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Altura" android:textColor="@color/tinta" android:textSize="16sp"/>
+            <TextView android:id="@+id/altura_menos" style="@style/Passinho" android:text="−" android:contentDescription="Diminuir: Altura"/>
+            <TextView android:id="@+id/altura" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="44dp" android:gravity="center" android:textColor="@color/tinta" android:textSize="17sp" android:fontFamily="sans-serif-medium"/>
+            <TextView android:id="@+id/altura_mais" style="@style/Passinho" android:text="+" android:contentDescription="Aumentar: Altura"/>
         </LinearLayout>
-        <TextView style="@style/Rotulo" android:layout_marginTop="24dp" android:text="Toque na ilha para abrir, deslize para cima para fechar e segure para voltar aqui. Com o celular deitado ela se esconde. Se ela subir até a barra de status, o toque deixa de funcionar."/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:gravity="center_vertical">
+            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Distância do topo" android:textColor="@color/tinta" android:textSize="16sp"/>
+            <TextView android:id="@+id/topo_menos" style="@style/Passinho" android:text="−" android:contentDescription="Diminuir: Distância do topo"/>
+            <TextView android:id="@+id/topo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="44dp" android:gravity="center" android:textColor="@color/tinta" android:textSize="17sp" android:fontFamily="sans-serif-medium"/>
+            <TextView android:id="@+id/topo_mais" style="@style/Passinho" android:text="+" android:contentDescription="Aumentar: Distância do topo"/>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+            <Button android:id="@+id/padrao" style="@style/Acao" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="14dp" android:text="Voltar ao original" android:textAllCaps="false" android:stateListAnimator="@null" android:background="@drawable/bolinha" android:textColor="@color/tinta"/>
+        </LinearLayout>
     </LinearLayout>
+    <LinearLayout style="@style/Cartao">
+        <TextView style="@style/Titulo" android:text="Quando ela aparece"/>
+        <Switch android:id="@+id/parada" style="@style/Chave" android:text="Sempre, mesmo sem nada acontecendo"/>
+        <Switch android:id="@+id/com_musica" style="@style/Chave" android:text="Quando toca música"/>
+        <Switch android:id="@+id/com_carga" style="@style/Chave" android:text="Quando liga o carregador"/>
+        <Button android:id="@+id/testa" style="@style/Acao" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="14dp" android:text="Ver o aviso do carregador" android:textAllCaps="false" android:stateListAnimator="@null" android:background="@drawable/bolinha" android:textColor="@color/tinta"/>
+    </LinearLayout>
+    <LinearLayout style="@style/Cartao">
+        <TextView style="@style/Titulo" android:text="Como usar"/>
+        <TextView style="@style/Texto" android:text="Toque na ilha para abrir."/>
+        <TextView style="@style/Texto" android:text="Deslize para cima, ou toque fora, para fechar."/>
+        <TextView style="@style/Texto" android:text="Segure para voltar a esta tela."/>
+        <TextView style="@style/Texto" android:text="Com o celular deitado ela se esconde."/>
+    </LinearLayout>
+    </LinearLayout>
+</LinearLayout>
 </LinearLayout>
 </ScrollView>
