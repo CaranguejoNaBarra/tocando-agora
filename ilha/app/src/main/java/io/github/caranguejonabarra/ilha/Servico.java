@@ -95,9 +95,18 @@ public class Servico extends AccessibilityService {
         p.setFitInsetsTypes(0);
         p.setTitle("Ilha");
         // entra antes da ilha: a última janela a entrar fica na frente
-        escudo = atras();
-        escudo.setOnTouchListener((v, e) -> { if (e.getActionMasked() == MotionEvent.ACTION_DOWN) fecha(); return true; });
-        getSystemService(WindowManager.class).addView(ilha, p);
+        try {
+            escudo = atras();
+            escudo.setOnTouchListener((v, e) -> { if (e.getActionMasked() == MotionEvent.ACTION_DOWN) fecha(); return true; });
+            getSystemService(WindowManager.class).addView(ilha, p);
+        } catch (WindowManager.BadTokenException e) {
+            // logo depois de uma atualização o Android pode ligar e já desligar o serviço: espera ele ligar de novo
+            Log.w("Ilha", "ligou e desligou: " + e.getMessage());
+            if (escudo != null) getSystemService(WindowManager.class).removeViewImmediate(escudo);
+            escudo = null;
+            ilha = null;
+            return;
+        }
         IntentFilter f = new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
         for (String a : new String[]{Intent.ACTION_POWER_CONNECTED, Intent.ACTION_POWER_DISCONNECTED, Intent.ACTION_SCREEN_OFF, Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT}) f.addAction(a);
         registerReceiver(sistema, f);
