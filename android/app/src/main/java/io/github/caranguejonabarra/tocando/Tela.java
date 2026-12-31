@@ -111,7 +111,7 @@ public class Tela extends Activity {
     void escolhe(ValueCallback<Uri[]> volta) {
         entrega(null);
         arquivo = volta;
-        try { startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("video/*"), 7); }
+        try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("video/*"), 7); }
         catch (ActivityNotFoundException e) { entrega(null); }
     }
     @Override protected void onActivityResult(int q, int r, Intent d) {
