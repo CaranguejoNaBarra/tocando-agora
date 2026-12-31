@@ -17,7 +17,7 @@ toca() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; b=$(adb shell
 foto() { adb exec-out screencap -p > fotos/$1.png; }
 abre; node android/teste-video.js abre || { foto v0; exit 1; }
 foto v1; node android/teste-video.js toca || exit 1
-for i in $(seq 8); do sleep 3; foto v2; toca "clipe.mp4" && break; toca Wait; done
+V=; for i in $(seq 14); do sleep 3; if toca "clipe.mp4"; then V=1; adb exec-out screencap -p > fotos/v2.png; elif [ -n "$V" ]; then break; fi; done # so segue quando a lista fecha
 sleep 8; foto v3
 node android/teste-video.js confere || { adb shell uiautomator dump /sdcard/u.xml; adb shell cat /sdcard/u.xml | grep -oE 'text="[^"]+"' | head -30 | tr '\n' ' ' | sed 's/^/::error::/'; exit 1; }
 foto v4
