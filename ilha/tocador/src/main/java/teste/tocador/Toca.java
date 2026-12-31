@@ -28,7 +28,7 @@ public class Toca extends Activity {
     }
     /** Com "video", vira um player sem faixa seguinte e sem capa. */
     private boolean video;
-    @Override protected void onNewIntent(android.content.Intent i) { super.onNewIntent(i); Log.i("Tocador", getPackageName() + " chamado"); video = i.getBooleanExtra("video", false); musica(); estado(true); }
+    @Override protected void onNewIntent(android.content.Intent i) { super.onNewIntent(i); Log.i("Tocador", getPackageName() + " chamado"); if (i.getBooleanExtra("cheia", false)) getWindow().getInsetsController().hide(android.view.WindowInsets.Type.statusBars()); else getWindow().getInsetsController().show(android.view.WindowInsets.Type.statusBars()); video = i.getBooleanExtra("video", false); musica(); estado(true); }
     private void musica() {
         if (video) { s.setMetadata(new MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, "Vídeo de surfe").putLong(MediaMetadata.METADATA_KEY_DURATION, 201000).build()); return; }
         Bitmap c = Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888);
@@ -41,6 +41,7 @@ public class Toca extends Activity {
             .putString(MediaMetadata.METADATA_KEY_ARTIST, "Os Caranguejos").putLong(MediaMetadata.METADATA_KEY_DURATION, 201000)
             .putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, c).build());
     }
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent e) { if (e.getActionMasked() == 0) Log.i("Tocador", "dedo " + (int) e.getRawX() + " " + (int) e.getRawY()); return super.dispatchTouchEvent(e); }
     private void estado(boolean toca) {
         Log.i("Tocador", getPackageName() + " toca=" + toca + " video=" + video + " tela=" + hashCode());
         if (video) { s.setPlaybackState(new PlaybackState.Builder().setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_SEEK_TO).setState(toca ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, 62000, toca ? 1 : 0).build()); return; }

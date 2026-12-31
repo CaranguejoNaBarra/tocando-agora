@@ -2,6 +2,8 @@
     <!-- INTERNET só para procurar e baixar versão nova (Atualiza.java). O nome do pacote, dos serviços e a chave de assinatura
          não podem mudar: é o que faz a atualização manter as permissões. -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- para desenhar o ícone do Wi-Fi na ilha aberta -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"/>
     <!-- microfone: só enquanto a pessoa fala depois de tocar no botão -->

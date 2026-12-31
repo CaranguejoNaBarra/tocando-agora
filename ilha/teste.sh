@@ -4,6 +4,7 @@
 #   timer    timer até o fim, cronômetro, lanterna, print, bloqueio
 #   bloqueio some na tela de bloqueio, menos quando o timer acaba
 #   players  dois players juntos: o Spotify ganha, o botão troca, vídeo pula 10 segundos
+#   barra    fechar a ilha não toca no app de baixo; faixa preta sobre a barra do Android
 #   extras   Google, nota, mensagens, fone, tela acesa, bateria
 #   atualiza instala a versão velha e deixa o app se atualizar, sem perder as permissões
 P=io.github.caranguejonabarra.ilha; mkdir -p fotos
@@ -17,7 +18,7 @@ toca() { xy=$(estado | grep "^ILHA $1 " | cut -d' ' -f3,4); [ -n "$xy" ] || erro
 folgado() { ! estado | grep APERTO || erro "tem coisa cortada ou sobreposta em $1"; }
 log() { for i in $(seq 10); do adb logcat -d | grep -qE "$1" && return; sleep .5; done; erro "nao chegou $1"; }
 adb shell settings put global hide_error_dialogs 1
-if [ "$1" = musica ] || [ "$1" = extras ] || [ "$1" = players ]; then adb shell cmd overlay enable com.android.internal.display.cutout.emulation.tall; adb shell wm size 720x1600; adb shell wm density 300; adb shell settings put system font_scale 1.3; sleep 4; fi
+if [ "$1" = musica ] || [ "$1" = extras ] || [ "$1" = players ] || [ "$1" = barra ]; then adb shell cmd overlay enable com.android.internal.display.cutout.emulation.tall; adb shell wm size 720x1600; adb shell wm density 300; adb shell settings put system font_scale 1.3; sleep 4; fi
 adb install -r ilha.apk && adb install -r tocador.apk || exit 1
 adb shell dumpsys battery unplug
 versao() { adb shell dumpsys package $P | grep -oE "versionCode=[0-9]+" | head -1 | cut -d= -f2; }
@@ -84,6 +85,19 @@ toca outro; confere "player=teste.tocador"; toca outro; confere "player=$S"; toc
 adb shell input tap 360 1500; adb shell am start -W -n teste.tocador/.Toca --ez video true; confere "estado=2 musica=V.*deo.*player=teste.tocador"; sleep 1; foto 41-video-fechada
 toca pilula; sleep 1; foto 42-video; folgado video; toca proxima; log "Tocador *: foi para [78]"; toca anterior; log "Tocador *: foi para [56]"
 adb shell am start -W -n $S/teste.tocador.Toca; adb shell am force-stop teste.tocador; confere "player=$S"
+adb logcat -d | grep -E "Tocador *: .*(toca=|chamado|fechou)"
+elif [ "$1" = barra ]; then
+dedos() { adb logcat -d | grep -c "Tocador *: dedo"; }
+adb shell am start -W -n teste.tocador/.Toca; confere "estado=2 musica=Mar.*escudo=false.*faixa=false"; adb shell input tap 360 1000; log "dedo 360 1000"; N=$(dedos)
+toca pilula; confere "estado=4 .*escudo=true"; adb shell input tap 360 900; confere "estado=2 .*escudo=false"; sleep 1; [ "$(dedos)" = "$N" ] || erro "o toque de fechar passou para o app de baixo"
+toca pilula; confere "estado=4 .*escudo=true"; adb shell input swipe 360 300 360 60 150; confere "estado=2 .*escudo=false"; adb shell am start -W -n teste.tocador/.Toca; toca pilula; adb shell input swipe 360 1200 360 700 150; confere "estado=2 .*escudo=false"; sleep 1; [ "$(dedos)" = "$N" ] || erro "arrastar para cima passou para o app de baixo"
+adb shell input tap 360 1000; sleep 1; [ "$(dedos)" -gt "$N" ] || erro "o celular continuou sem toque depois de fechar"
+adb shell settings put global ilha_fone "'Galaxy Buds2 Pro'"; adb shell cmd audio set-ringer-mode SILENT; toca pilula; sleep 1; echo "::notice::$(estado | grep -o 'sinais=[^ ]*')"; foto 50-icones; folgado icones
+adb shell cmd audio set-ringer-mode VIBRATE; sleep 2; foto 51-vibra; adb shell input tap 360 1500; confere "estado=2 "
+adb shell settings put global ilha_faixa 1; adb shell input keyevent 3; sleep 2; toca pilula; adb shell input tap 360 1500; confere "estado=2 .*faixa=true"; sleep 1; foto 52-so-a-ilha $T
+toca pilula; sleep 1; foto 53-aberta-na-faixa $T; adb shell input tap 360 1500; confere "estado=2 .*escudo=false"
+adb shell input swipe 130 5 130 1200 400; sleep 2; foto 54-cortina $T; adb shell cmd statusbar collapse; sleep 1
+adb shell am start -W -n teste.tocador/.Toca --ez cheia true; confere "faixa=false"; foto 55-tela-cheia $T; adb shell am start -W -n teste.tocador/.Toca --ez cheia false; confere "faixa=true"
 elif [ "$1" = extras ]; then
 L=110; lado() { adb shell input swipe $1 $L $2 $L 150; sleep 1; }
 adb shell cmd notification allow_listener $P/$P.Avisos; sleep 2

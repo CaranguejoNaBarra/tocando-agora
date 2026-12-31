@@ -21,6 +21,7 @@ class Ilha extends FrameLayout {
     private final Servico s;
     private final View painel;
     private final Paginas paginas;
+    private final Sinais sinais;
     private final Onda onda;
     private final float dp;
     private final Paint tinta = new Paint(Paint.ANTI_ALIAS_FLAG), foto = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
@@ -29,6 +30,7 @@ class Ilha extends FrameLayout {
     private final int[] ids = {R.id.m1, R.id.m5, R.id.m10, R.id.m15, R.id.m30}, minutos = {1, 5, 10, 15, 30};
 
     private int estado = ESCONDIDA;
+    private float metade; // o que sobra de cada lado da câmera na faixa de cima
     private float meio, topo, altura, vao, extra; // medidas da pílula, em pixels
     private float w, h, vw, vh, alvoW, alvoH;     // tamanho atual, velocidade e destino da mola
     private long antes;
@@ -70,6 +72,7 @@ class Ilha extends FrameLayout {
         clique(R.id.cronometro, () -> { s.crono.alterna(); s.atualiza(); });
         clique(R.id.versao, () -> { s.fecha(); s.ajustes(); });
         clique(R.id.ajustar, () -> { s.fecha(); s.ajustes(); });
+        sinais = painel.findViewById(R.id.sinais);
         paginas = painel.findViewById(R.id.paginas);
         paginas.mudou = () -> { fone(); if (s.escreve && Math.abs(paginas.pos() - Math.round(paginas.pos())) > .3f) s.teclado(false); invalidate(); };
         clique(R.id.acesa, () -> s.naoApaga(!s.telaAcesa()));
@@ -183,8 +186,7 @@ class Ilha extends FrameLayout {
         View v = painel.findViewById(R.id.vao);
         v.getLayoutParams().width = (int) vao;
         v.requestLayout();
-        // o nome do fone cabe entre a câmera e a bateria
-        ((TextView) painel.findViewById(R.id.fone)).setMaxWidth((int) Math.max(24 * dp, (p.width - 36 * dp - vao) / 2 - 56 * dp));
+        metade = (p.width - 36 * dp - vao) / 2;
         mira();
     }
 
@@ -414,7 +416,10 @@ class Ilha extends FrameLayout {
         botao(R.id.crono_segura, s.crono.anda(), "Pausar o cronômetro", "Continuar o cronômetro");
         painel.findViewById(R.id.lanterna).setActivated(s.acesaLanterna);
         painel.findViewById(R.id.lanterna).setContentDescription(s.acesaLanterna ? "Apagar a lanterna" : "Acender a lanterna");
-        ((TextView) painel.findViewById(R.id.hora)).setText(android.text.format.DateFormat.getTimeFormat(getContext()).format(new java.util.Date()));
+        hora();
+        // o nome do fone cabe entre a hora e a câmera
+        TextView hr = painel.findViewById(R.id.hora);
+        ((TextView) painel.findViewById(R.id.fone)).setMaxWidth((int) Math.max(20 * dp, metade - hr.getPaint().measureText("00:00") - 16 * dp));
         ((TextView) painel.findViewById(R.id.bateria)).setText(s.carga + "%");
         ((TextView) painel.findViewById(R.id.bateria)).setTextColor(s.carga <= 20 ? 0xffff6b5e : 0xff4be08a);
         painel.findViewById(R.id.acesa).setActivated(s.telaAcesa());
@@ -467,6 +472,7 @@ class Ilha extends FrameLayout {
         texto(R.id.sem_recado, liga ? "Toque para ligar as mensagens" : "Nenhuma mensagem nova");
         painel.findViewById(R.id.sem_recado).setOnClickListener(liga ? x -> { s.fecha(); s.ajustes(); } : null);
     }
+    private void hora() { texto(R.id.hora, android.text.format.DateFormat.format(android.text.format.DateFormat.is24HourFormat(getContext()) ? "HH:mm" : "h:mm", new java.util.Date()).toString()); sinais.olha(); }
     /** Mede a cada segundo, só com a ilha aberta. */
     private void rede() {
         long agora = SystemClock.elapsedRealtime(), veio = TrafficStats.getTotalRxBytes(), foi = TrafficStats.getTotalTxBytes(), t = agora - redeQuando;
@@ -496,6 +502,7 @@ class Ilha extends FrameLayout {
         invalidate();
         if (estado != ABERTA) return;
         rede();
+        hora();
         if (s.crono.tem()) texto(R.id.passando, Tempo.relogio(s.crono.passou(), false));
         if (s.tempo.tem()) texto(R.id.falta, Tempo.relogio(s.tempo.falta(), true));
         if (s.musica.tem() && s.musica.duracao > 0 && !arrasta) {
@@ -526,7 +533,7 @@ class Ilha extends FrameLayout {
     private int telaLarga() { return getWidth(); }
     /** Para o teste automático: em que pé está e onde ficam os botões. */
     void conta(java.io.PrintWriter p) {
-        p.println("ILHA estado=" + estado + " musica=" + s.musica.nome + " tocando=" + s.musica.tocando() + " timer=" + (s.tempo.tem() ? s.tempo.falta() / 1000 : -1) + " alarme=" + s.tocandoAlarme() + " carga=" + s.carga + " crono=" + (s.crono.tem() ? s.crono.passou() / 1000 : -1) + " lanterna=" + s.acesaLanterna + " aviso=" + s.avisoTipo + " acesa=" + s.telaAcesa() + " escreve=" + s.escreve + " ouve=" + voz.ouvindo() + " busca=" + busca.length() + " nota=" + nota.length() + " recados=" + Avisos.lista.size() + " player=" + s.musica.player());
+        p.println("ILHA estado=" + estado + " musica=" + s.musica.nome + " tocando=" + s.musica.tocando() + " timer=" + (s.tempo.tem() ? s.tempo.falta() / 1000 : -1) + " alarme=" + s.tocandoAlarme() + " carga=" + s.carga + " crono=" + (s.crono.tem() ? s.crono.passou() / 1000 : -1) + " lanterna=" + s.acesaLanterna + " aviso=" + s.avisoTipo + " acesa=" + s.telaAcesa() + " escreve=" + s.escreve + " ouve=" + voz.ouvindo() + " busca=" + busca.length() + " nota=" + nota.length() + " recados=" + Avisos.lista.size() + " player=" + s.musica.player() + " sinais=" + sinais.conta() + " escudo=" + s.escudo() + " faixa=" + s.faixa());
         p.println("ILHA pilula " + (int) meio + " " + (int) (topo + altura / 2) + " tamanho " + (int) w + "x" + (int) h);
         if (estado == ABERTA) aperto(painel, p);
         p.println("ILHA pagina=" + paginas.atual());

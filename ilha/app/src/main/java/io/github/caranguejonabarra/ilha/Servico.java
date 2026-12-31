@@ -36,6 +36,8 @@ public class Servico extends AccessibilityService {
     private PowerManager.WakeLock vigilia; // segura a tela acesa
     private Ilha ilha;
     private WindowManager.LayoutParams p;
+    private View escudo, faixa; // atrás da ilha: o que segura os toques com ela aberta, e o preto por cima da barra do Android
+    private boolean cheia;      // o app da frente escondeu a barra do Android
     private Bitmap ultimaCapa;
     private boolean aberta, aviso, alarme, acesa = true, deitada;
     private MediaPlayer som;
@@ -88,6 +90,12 @@ public class Servico extends AccessibilityService {
         p.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
         p.setFitInsetsTypes(0);
         p.setTitle("Ilha");
+        // as de trás entram antes: a última janela a entrar fica na frente
+        faixa = atras(true);
+        faixa.setBackgroundColor(Color.BLACK);
+        faixa.setOnApplyWindowInsetsListener((v, i) -> { boolean c = !i.isVisible(WindowInsets.Type.statusBars()); if (c != cheia) { cheia = c; h.post(this::atualiza); } return i; });
+        escudo = atras(false);
+        escudo.setOnTouchListener((v, e) -> { if (e.getActionMasked() == MotionEvent.ACTION_DOWN) fecha(); return true; });
         getSystemService(WindowManager.class).addView(ilha, p);
         IntentFilter f = new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
         for (String a : new String[]{Intent.ACTION_POWER_CONNECTED, Intent.ACTION_POWER_DISCONNECTED, Intent.ACTION_SCREEN_OFF, Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT}) f.addAction(a);
@@ -119,8 +127,33 @@ public class Servico extends AccessibilityService {
         getSystemService(CameraManager.class).unregisterTorchCallback(flash);
         h.removeCallbacksAndMessages(null);
         unregisterReceiver(sistema);
-        getSystemService(WindowManager.class).removeViewImmediate(ilha);
+        for (View v : new View[]{ilha, escudo, faixa}) getSystemService(WindowManager.class).removeViewImmediate(v);
+        escudo = faixa = null;
         ilha = null;
+    }
+
+    private View atras(boolean barra) {
+        View v = new View(this);
+        int alto = WindowManager.LayoutParams.MATCH_PARENT;
+        if (barra) alto = getSystemService(WindowManager.class).getMaximumWindowMetrics().getWindowInsets().getInsetsIgnoringVisibility(WindowInsets.Type.statusBars()).top;
+        WindowManager.LayoutParams l = new WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, alto, WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS | (barra ? WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE : 0), PixelFormat.TRANSLUCENT);
+        l.gravity = Gravity.TOP | Gravity.LEFT;
+        l.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+        l.setFitInsetsTypes(0);
+        l.setTitle(barra ? "Ilha faixa" : "Ilha escudo");
+        v.setVisibility(barra ? View.INVISIBLE : View.GONE);
+        getSystemService(WindowManager.class).addView(v, l);
+        return v;
+    }
+    boolean escudo() { return escudo != null && escudo.getVisibility() == View.VISIBLE; }
+    boolean faixa() { return faixa != null && faixa.getVisibility() == View.VISIBLE; }
+    private final Runnable baixa = () -> { if (escudo != null) escudo.setVisibility(View.GONE); };
+    /** Com a ilha aberta, nenhum toque chega ao celular. Ao fechar, ainda segura um instante, para o fim do gesto não abrir nada.
+        Digitando ele sai, senão cobriria o teclado; e no alarme do timer também, para não travar o celular. */
+    private void protege(boolean sim, boolean ja) {
+        h.removeCallbacks(baixa);
+        if (sim) escudo.setVisibility(View.VISIBLE); else if (ja) baixa.run(); else if (escudo()) h.postDelayed(baixa, 450);
     }
 
     /** A janela nasce sem receber toque: até a área da pílula ser informada, ela seguraria os toques de meia tela. */
@@ -157,6 +190,10 @@ public class Servico extends AccessibilityService {
             : opcoes(this).getBoolean("parada", true) ? Ilha.PARADA : Ilha.ESCONDIDA;
         if (escreve && e != Ilha.ABERTA) teclado(false);
         if (e != Ilha.ABERTA) ilha.calaVoz();
+        protege(e == Ilha.ABERTA && !alarme && !escreve, trancada || escreve || alarme);
+        // INVISIBLE e não GONE: assim ela continua sabendo quando um app entra em tela cheia
+        boolean quer = opcoes(this).getBoolean("faixa", false) || android.provider.Settings.Global.getInt(getContentResolver(), "ilha_faixa", 0) == 1; // o segundo é do teste automático
+        faixa.setVisibility(quer && !trancada && !deitada && !cheia && !oculta ? View.VISIBLE : View.INVISIBLE);
         ilha.vai(e);
         if (trancada) ilha.some();
         agenda();
@@ -247,6 +284,7 @@ public class Servico extends AccessibilityService {
         if (sim) p.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE; else p.flags |= WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
         getSystemService(WindowManager.class).updateViewLayout(ilha, p);
         ilha.foco(sim);
+        protege(aberta && !alarme && !sim, sim);
         if (aberta) adia();
     }
     /** O app do Claude recebe a pergunta como texto compartilhado. Ela também fica copiada, para colar se ele não a puser no lugar. */
