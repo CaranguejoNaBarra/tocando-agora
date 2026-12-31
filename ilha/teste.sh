@@ -12,7 +12,8 @@ foto() { adb exec-out screencap -p > fotos/$1.png # e uma versão pequena no log
   echo "FOTO $1 $(ffmpeg -v error -i fotos/$1.png -vf "${2:-crop=iw:ih*0.5:0:0,scale=540:-1}" -q:v 5 -f mjpeg - | base64 -w0)"; }
 T=scale=400:-1
 estado() { adb shell dumpsys activity service $P/.Servico | grep -o 'ILHA .*' | tr -d '\r'; }
-erro() { foto erro $T; estado; adb logcat -d > fotos/log.txt; grep -E " Ilha *:|Tocador|AndroidRuntime|ActivityTaskManager: START|am_|Killing" fotos/log.txt | tail -40; echo "::error::$1; $(estado | head -2 | tr '\n' '~')"; exit 1; }
+erro() { [ "$(timeout 10 adb get-state 2>/dev/null)" = device ] || { touch morreu; echo "::warning::o emulador morreu no meio: $1"; exit 1; } # sem isto o adb espera para sempre
+  foto erro $T; estado; adb logcat -d > fotos/log.txt; grep -E " Ilha *:|Tocador|AndroidRuntime|ActivityTaskManager: START|am_|Killing" fotos/log.txt | tail -40; echo "::error::$1; $(estado | head -2 | tr '\n' '~')"; exit 1; }
 confere() { for i in $(seq 50); do estado | grep -qE "$1" && return; sleep .5; done; erro "esperava $1"; }
 toca() { xy=$(estado | grep "^ILHA $1 " | cut -d' ' -f3,4); [ -n "$xy" ] || erro "nao achei $1"; adb shell input tap $xy; sleep 1; }
 folgado() { ! estado | grep APERTO || erro "tem coisa cortada ou sobreposta em $1"; }
@@ -119,7 +120,7 @@ toca pilula; for i in 1 2 3 4; do lado 550 150; done; toca limpar; confere "nota
 adb shell input tap 360 1500; confere "estado=2 "
 adb shell "cmd notification post -t 'Ana Clara do trabalho novo' a1 'Oi, vai na praia hoje?'"; confere "estado=3 .*aviso=2.*recados=[1-9]"; sleep 1; foto 26-mensagem
 toca pilula; confere "pagina=5"; sleep 1; foto 27-mensagens; folgado mensagens; adb shell input tap 360 1500; confere "estado=2 "
-adb shell dumpsys battery unplug; adb shell dumpsys battery set level 25; sleep 6; adb shell dumpsys battery set level 20; confere "estado=3 .*carga=20.*aviso=1"; sleep 1; foto 28-bateria; confere "estado=2 "
+adb shell dumpsys battery unplug; adb shell dumpsys battery set level 25; sleep 6; for i in $(seq 12); do adb shell dumpsys battery set level 20 -f; sleep .5; estado | grep -q "aviso=1" && break; sleep 4; done; confere "estado=3 .*carga=20.*aviso=1"; sleep 1; foto 28-bateria; confere "estado=2 "
 else
 botao() { for t in $(seq 12); do adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; adb shell cat /sdcard/u.xml > u.xml
   xy=$(python3 -I -c "
