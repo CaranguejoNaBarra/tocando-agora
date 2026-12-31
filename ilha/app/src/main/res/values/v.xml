@@ -3,12 +3,10 @@
     <string name="descricao">Mostra música, timer e carregamento numa pílula em volta da câmera. A Ilha usa esta permissão para desenhar por cima da barra de status e para os botões de print e de bloquear a tela. Ela não lê o que está na sua tela nem o que você digita. A internet só é usada para procurar versão nova.</string>
     <color name="sol">#ffc629</color><color name="noite">#1c1420</color>
     <color name="fundo_icone">#1799a5</color><color name="cinza">#a8a8b0</color><color name="botao">#26262b</color>
-    <color name="areia">#fff4dc</color><color name="papel">#ffffff</color><color name="tinta">#2b1a10</color><color name="apagado">#6b5a4d</color><color name="ceu">#7fdbe0</color><color name="astro">#ffd21f</color><color name="folha">#17714f</color><color name="onda1">#2fa9b5</color><color name="onda2">#1799a5</color><color name="destaque">#0d7a86</color><color name="cinza_claro">#f3e6c8</color><bool name="claro">true</bool>
-    <style name="Tema" parent="android:Theme.DeviceDefault.DayNight">
-        <item name="android:windowActionBar">false</item><item name="android:windowNoTitle">true</item>
+    <color name="areia">#000000</color><color name="papel">#141416</color><color name="tinta">#ffffff</color><color name="apagado">#b4b4bc</color><color name="ceu">#000000</color><color name="astro">#ffc629</color><color name="destaque">#ffc629</color>
+    <style name="Tema" parent="android:Theme.DeviceDefault.NoActionBar">
         <item name="android:windowBackground">@color/areia</item>
         <item name="android:statusBarColor">@color/ceu</item><item name="android:navigationBarColor">@color/areia</item>
-        <item name="android:windowLightStatusBar">@bool/claro</item><item name="android:windowLightNavigationBar">@bool/claro</item>
         <item name="android:colorAccent">@color/destaque</item>
     </style>
     <style name="Ferramenta">
@@ -49,7 +47,7 @@
     </style>
     <style name="Acao">
         <item name="android:layout_width">wrap_content</item><item name="android:layout_height">48dp</item><item name="android:paddingStart">20dp</item><item name="android:paddingEnd">20dp</item>
-        <item name="android:gravity">center</item><item name="android:background">@drawable/amarelo</item>
-        <item name="android:textColor">@color/noite</item><item name="android:textSize">16sp</item><item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:gravity">center</item><item name="android:background">@drawable/contorno</item>
+        <item name="android:textColor">#ffffff</item><item name="android:textSize">16sp</item><item name="android:fontFamily">sans-serif-medium</item>
     </style>
 </resources>

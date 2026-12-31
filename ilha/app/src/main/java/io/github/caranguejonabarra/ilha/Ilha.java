@@ -7,12 +7,16 @@ import android.os.SystemClock;
 import android.util.TypedValue;
 import android.view.*;
 import android.widget.*;
+import android.media.session.PlaybackState;
+import java.util.List;
 
 /** A pílula preta. A janela tem tamanho fixo; o que cresce e encolhe é o desenho, e só ele recebe toque. */
 class Ilha extends FrameLayout {
     static final int ESCONDIDA = 0, PARADA = 1, ATIVA = 2, AVISO = 3, ABERTA = 4;
     private final Servico s;
     private final View painel;
+    private final Paginas paginas;
+    private final Onda onda;
     private final float dp;
     private final Paint tinta = new Paint(Paint.ANTI_ALIAS_FLAG), foto = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final Path borda = new Path();
@@ -53,18 +57,21 @@ class Ilha extends FrameLayout {
         clique(R.id.bloquear, s::bloqueia);
         clique(R.id.cronometro, () -> { s.crono.alterna(); s.atualiza(); });
         clique(R.id.versao, () -> { s.fecha(); s.ajustes(); });
-        ((SeekBar) painel.findViewById(R.id.volume)).setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar b, int p, boolean dedo) { if (dedo) s.som(p); }
-            @Override public void onStartTrackingTouch(SeekBar b) { arrasta = true; }
-            @Override public void onStopTrackingTouch(SeekBar b) { arrasta = false; }
-        });
-        ((SeekBar) painel.findViewById(R.id.trilha)).setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+        clique(R.id.ajustar, () -> { s.fecha(); s.ajustes(); });
+        paginas = painel.findViewById(R.id.paginas);
+        paginas.mudou = this::invalidate;
+        onda = painel.findViewById(R.id.trilha);
+        onda.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar b, int p, boolean dedo) { if (dedo) texto(R.id.passou, Tempo.relogio(s.musica.duracao * p / 1000, false)); }
             @Override public void onStartTrackingTouch(SeekBar b) { arrasta = true; }
             @Override public void onStopTrackingTouch(SeekBar b) { arrasta = false; s.musica.vai(s.musica.duracao * b.getProgress() / 1000); }
         });
+        ((SeekBar) painel.findViewById(R.id.volume)).setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar b, int p, boolean dedo) { if (dedo) s.som(p); }
+            @Override public void onStartTrackingTouch(SeekBar b) { arrasta = true; paginas.requestDisallowInterceptTouchEvent(true); }
+            @Override public void onStopTrackingTouch(SeekBar b) { arrasta = false; }
+        });
         setOnClickListener(v -> { if (estado != ABERTA) s.abre(); });
-        setOnLongClickListener(v -> { if (estado == ABERTA) return false; s.ajustes(); return true; });
     }
     private void clique(int id, Runnable f) { painel.findViewById(id).setOnClickListener(v -> { v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); s.adia(); f.run(); }); }
     private void texto(int id, String t) { TextView v = painel.findViewById(id); if (!t.contentEquals(v.getText())) v.setText(t); }
@@ -105,6 +112,8 @@ class Ilha extends FrameLayout {
     void vai(int novo) {
         boolean mudou = novo != estado;
         if (mudou && estado == ESCONDIDA) { setVisibility(VISIBLE); w = vao; h = altura; vw = vh = 0; }
+        // abre na página do que está acontecendo
+        if (mudou && novo == ABERTA) paginas.vai(s.musica.tem() ? 0 : s.tempo.tem() || s.crono.tem() ? 1 : 2, false);
         estado = novo;
         preenche();
         if (novo == ABERTA) painel.setVisibility(VISIBLE);
@@ -116,7 +125,7 @@ class Ilha extends FrameLayout {
         float larga = switch (estado) {
             case ESCONDIDA -> 0;
             case PARADA -> vao + 28 * dp;
-            case ATIVA -> vao + 2 * Math.max(30 * dp, conta().isEmpty() ? 0 : letra().measureText(conta().replaceAll("\\d", "0")) + 14 * dp);
+            case ATIVA -> vao + 2 * Math.max((conta().isEmpty() ? 36 : 52) * dp, conta().isEmpty() ? 0 : letra().measureText(conta().replaceAll("\\d", "0")) + 14 * dp);
             case AVISO -> vao + 2 * Math.max(letra().measureText("Carregando") + 18 * dp, letra().measureText("100%") + 48 * dp);
             default -> painel.getLayoutParams().width;
         };
@@ -185,6 +194,17 @@ class Ilha extends FrameLayout {
         int a = (int) (255 * Math.max(0, 1 - aberto() * 4));
         if (a > 0) fechada(c, a);
         super.dispatchDraw(c);
+        if (aberto() > .4f && !s.tocandoAlarme()) { // em que página está
+            tinta.setStyle(Paint.Style.FILL);
+            float larg = 3 * 6 * dp + 14 * dp + 2 * 6 * dp, x = r.centerX() - larg / 2, y = topo + painel.getHeight() - 13 * dp;
+            for (int i = 0; i < 3; i++) {
+                float perto = Math.max(0, 1 - Math.abs(i - paginas.pos())), l = (6 + 14 * perto) * dp;
+                tinta.setColor(Color.WHITE);
+                tinta.setAlpha((int) ((80 + 175 * perto) * painel.getAlpha()));
+                c.drawRoundRect(x, y - 3 * dp, x + l, y + 3 * dp, 3 * dp, 3 * dp, tinta);
+                x += l + 6 * dp;
+            }
+        }
         c.restore();
         // um fio claro para a ilha não sumir em fundo preto
         tinta.setStyle(Paint.Style.STROKE);
@@ -288,12 +308,12 @@ class Ilha extends FrameLayout {
         boolean toca = s.tocandoAlarme();
         setContentDescription(toca ? "Ilha: acabou o tempo" : (m.tem() ? "Ilha: " + m.nome + ", " + m.artista : t.tem() ? "Ilha: timer" : s.crono.tem() ? "Ilha: cronômetro" : "Ilha") + ". Toque para abrir");
         if (estado != ABERTA) { invalidate(); return; }
-        mostra(R.id.musica, m.tem() && !toca);
-        mostra(R.id.correndo, t.tem() && !toca);
-        mostra(R.id.escolher, !t.tem() && !toca);
+        mostra(R.id.paginas, !toca);
+        mostra(R.id.pontinhos, !toca);
+        mostra(R.id.correndo, t.tem());
+        mostra(R.id.escolher, !t.tem());
         mostra(R.id.acabou, toca);
-        mostra(R.id.contando, s.crono.tem() && !toca);
-        mostra(R.id.ferramentas, !toca);
+        mostra(R.id.contando, s.crono.tem());
         mostra(R.id.cronometro, !s.crono.tem());
         mostra(R.id.versao, !toca && Atualiza.estado == Atualiza.TEM);
         botao(R.id.crono_segura, s.crono.anda(), "Pausar o cronômetro", "Continuar o cronômetro");
@@ -303,17 +323,29 @@ class Ilha extends FrameLayout {
         ((TextView) painel.findViewById(R.id.bateria)).setText(s.carga + "%");
         SeekBar vol = painel.findViewById(R.id.volume);
         if (!arrasta) { vol.setMax(s.volumeMaximo()); vol.setProgress(s.volume()); }
-        if (m.tem()) {
-            texto(R.id.nome, m.nome);
-            texto(R.id.artista, m.artista);
-            mostra(R.id.artista, !m.artista.isEmpty());
-            ImageView c = painel.findViewById(R.id.capa);
-            if (m.capa != null) { c.setScaleType(ImageView.ScaleType.CENTER_CROP); c.setImageBitmap(m.capa); } else { c.setScaleType(ImageView.ScaleType.CENTER); c.setImageResource(R.drawable.nota); }
-            botao(R.id.tocar, m.tocando(), "Pausar", "Tocar");
-            mostra(R.id.linha, m.duracao > 0);
-        }
+        texto(R.id.nome, m.tem() ? m.nome : "Nada tocando");
+        texto(R.id.artista, m.tem() ? m.artista : "O play continua de onde parou");
+        mostra(R.id.artista, !m.tem() || !m.artista.isEmpty());
+        ImageView c = painel.findViewById(R.id.capa);
+        if (m.capa != null) { c.setScaleType(ImageView.ScaleType.CENTER_CROP); c.setImageBitmap(m.capa); } else { c.setScaleType(ImageView.ScaleType.CENTER); c.setImageResource(R.drawable.nota); }
+        botao(R.id.tocar, m.tocando(), "Pausar", "Tocar");
+        mostra(R.id.linha, m.duracao > 0 && m.tem());
+        onda.mostra(m.cor, m.tocando());
+        List<PlaybackState.CustomAction> x = m.extras();
+        extra(R.id.extra1, x.size() > 0 ? x.get(0) : null);
+        extra(R.id.extra2, x.size() > 1 ? x.get(1) : null);
         botao(R.id.segura, !t.pausado(), "Pausar o timer", "Continuar o timer");
         relogios();
+    }
+    private void extra(int id, PlaybackState.CustomAction a) {
+        ImageButton b = painel.findViewById(id);
+        android.graphics.drawable.Drawable d = a == null ? null : s.musica.icone(a);
+        b.setVisibility(d == null ? INVISIBLE : VISIBLE); // guarda o lugar, para o play ficar no meio
+        if (d == null) return;
+        d.mutate().setTint(Color.WHITE);
+        b.setImageDrawable(d);
+        b.setContentDescription(a.getName());
+        b.setOnClickListener(v -> { v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); s.adia(); s.musica.extra(a); });
     }
     private void botao(int id, boolean anda, String pausa, String toca) {
         ImageButton b = painel.findViewById(id);
@@ -328,9 +360,7 @@ class Ilha extends FrameLayout {
         if (s.tempo.tem()) texto(R.id.falta, Tempo.relogio(s.tempo.falta(), true));
         if (s.musica.tem() && s.musica.duracao > 0 && !arrasta) {
             long p = s.musica.posicao();
-            SeekBar b = painel.findViewById(R.id.trilha);
-            b.setMax(1000);
-            b.setProgress((int) (p * 1000 / s.musica.duracao));
+            onda.setProgress((int) (p * 1000 / s.musica.duracao));
             texto(R.id.passou, Tempo.relogio(p, false));
             texto(R.id.total, Tempo.relogio(s.musica.duracao, false));
         }
@@ -353,16 +383,18 @@ class Ilha extends FrameLayout {
         return super.onTouchEvent(e);
     }
 
+    private int telaLarga() { return getWidth(); }
     /** Para o teste automático: em que pé está e onde ficam os botões. */
     void conta(java.io.PrintWriter p) {
         p.println("ILHA estado=" + estado + " musica=" + s.musica.nome + " tocando=" + s.musica.tocando() + " timer=" + (s.tempo.tem() ? s.tempo.falta() / 1000 : -1) + " alarme=" + s.tocandoAlarme() + " carga=" + s.carga + " crono=" + (s.crono.tem() ? s.crono.passou() / 1000 : -1) + " lanterna=" + s.acesaLanterna);
         p.println("ILHA pilula " + (int) meio + " " + (int) (topo + altura / 2) + " tamanho " + (int) w + "x" + (int) h);
         if (estado == ABERTA) aperto(painel, p);
+        p.println("ILHA pagina=" + paginas.atual());
         int[] o = new int[2];
-        for (int id : new int[]{R.id.tocar, R.id.proxima, R.id.anterior, R.id.m1, R.id.m5, R.id.mais, R.id.segura, R.id.cancela, R.id.para, R.id.lanterna, R.id.print, R.id.bloquear, R.id.cronometro, R.id.crono_segura, R.id.crono_zera, R.id.versao}) {
+        for (int id : new int[]{R.id.tocar, R.id.proxima, R.id.anterior, R.id.m1, R.id.m5, R.id.mais, R.id.segura, R.id.cancela, R.id.para, R.id.lanterna, R.id.print, R.id.bloquear, R.id.cronometro, R.id.crono_segura, R.id.crono_zera, R.id.versao, R.id.extra1, R.id.extra2, R.id.ajustar}) {
             View v = painel.findViewById(id);
             v.getLocationOnScreen(o);
-            if (v.isShown()) p.println("ILHA " + getResources().getResourceEntryName(id) + " " + (o[0] + v.getWidth() / 2) + " " + (o[1] + v.getHeight() / 2));
+            if (v.isShown() && o[0] >= 0 && o[0] < telaLarga()) p.println("ILHA " + getResources().getResourceEntryName(id) + " " + (o[0] + v.getWidth() / 2) + " " + (o[1] + v.getHeight() / 2));
         }
     }
     /** Aponta texto cortado e coisa em cima de coisa no painel aberto. */
@@ -374,11 +406,11 @@ class Ilha extends FrameLayout {
         if (!(v instanceof ViewGroup g)) return;
         for (int i = 0; i < g.getChildCount(); i++) {
             View a = g.getChildAt(i);
-            if (a.getVisibility() != VISIBLE) continue;
+            if (a.getVisibility() != VISIBLE || (v == paginas && i != paginas.atual())) continue;
             if (a.getRight() > g.getWidth() + 4 * dp || a.getBottom() > g.getHeight() + 1) p.println("ILHA APERTO fora " + n + " filho " + i);
             for (int j = i + 1; j < g.getChildCount(); j++) {
                 View b = g.getChildAt(j);
-                if (b.getVisibility() == VISIBLE && a.getLeft() < b.getRight() - 1 && b.getLeft() < a.getRight() - 1 && a.getTop() < b.getBottom() - 1 && b.getTop() < a.getBottom() - 1) p.println("ILHA APERTO sobreposto " + n + " filhos " + i + " e " + j);
+                if (v != paginas && b.getVisibility() == VISIBLE && a.getLeft() < b.getRight() - 1 && b.getLeft() < a.getRight() - 1 && a.getTop() < b.getBottom() - 1 && b.getTop() < a.getBottom() - 1) p.println("ILHA APERTO sobreposto " + n + " filhos " + i + " e " + j);
             }
             aperto(a, p);
         }

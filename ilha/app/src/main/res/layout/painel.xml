@@ -1,11 +1,12 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
-    android:paddingStart="18dp" android:paddingEnd="18dp" android:paddingBottom="16dp">
+    android:paddingStart="18dp" android:paddingEnd="18dp" android:clipChildren="false" android:clipToPadding="false">
     <LinearLayout android:id="@+id/faixa" android:layout_width="match_parent" android:layout_height="30dp" android:gravity="center_vertical" android:layout_marginBottom="8dp">
         <TextView android:id="@+id/hora" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:singleLine="true" android:textColor="#ffffff" android:textSize="15dp" android:fontFamily="sans-serif-medium"/>
         <Space android:id="@+id/vao" android:layout_width="30dp" android:layout_height="1dp"/>
         <TextView android:id="@+id/bateria" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="end" android:singleLine="true" android:textColor="#4be08a" android:textSize="15dp" android:fontFamily="sans-serif-medium"/>
     </LinearLayout>
     <TextView android:id="@+id/versao" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginBottom="12dp" android:padding="12dp" android:gravity="center" android:background="@drawable/amarelo" android:text="Tem versão nova. Toque para atualizar" android:textColor="@color/noite" android:textSize="16sp" android:fontFamily="sans-serif-medium"/>
+    <io.github.caranguejonabarra.ilha.Paginas android:id="@+id/paginas" android:layout_width="match_parent" android:layout_height="wrap_content">
     <LinearLayout android:id="@+id/musica" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
         <LinearLayout android:id="@+id/abre_player" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="60dp" android:gravity="center_vertical">
             <ImageView android:id="@+id/capa" android:layout_width="56dp" android:layout_height="56dp" android:background="@drawable/arredonda" android:clipToOutline="true" android:scaleType="centerCrop" android:importantForAccessibility="no"/>
@@ -14,21 +15,22 @@
                 <TextView android:id="@+id/artista" android:layout_width="match_parent" android:layout_height="wrap_content" android:singleLine="true" android:ellipsize="end" android:textColor="@color/cinza" android:textSize="15sp"/>
             </LinearLayout>
         </LinearLayout>
-        <LinearLayout android:id="@+id/linha" android:layout_width="match_parent" android:layout_height="40dp" android:gravity="center_vertical">
+        <LinearLayout android:id="@+id/linha" android:layout_width="match_parent" android:layout_height="48dp" android:gravity="center_vertical">
             <TextView android:id="@+id/passou" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="34dp" android:textColor="@color/cinza" android:textSize="13sp" android:fontFeatureSettings="tnum"/>
-            <SeekBar android:id="@+id/trilha" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:progressDrawable="@drawable/trilho" android:thumb="@drawable/dedo" android:splitTrack="false" android:background="@null" android:contentDescription="Posição da música"/>
+            <io.github.caranguejonabarra.ilha.Onda android:id="@+id/trilha" android:layout_width="0dp" android:layout_height="48dp" android:layout_weight="1" android:paddingStart="9dp" android:paddingEnd="9dp" android:background="@null" android:contentDescription="Posição da música"/>
             <TextView android:id="@+id/total" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="34dp" android:gravity="end" android:textColor="@color/cinza" android:textSize="13sp" android:fontFeatureSettings="tnum"/>
         </LinearLayout>
-        <LinearLayout android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginBottom="10dp" android:gravity="center">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="52dp" android:gravity="center">
+            <ImageButton android:id="@+id/extra1" style="@style/Icone" android:scaleType="fitCenter" android:padding="13dp"/>
+            <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1"/>
             <ImageButton android:id="@+id/anterior" style="@style/Icone" android:src="@drawable/anterior" android:contentDescription="Música anterior"/>
-            <ImageButton android:id="@+id/tocar" style="@style/Icone" android:layout_marginStart="28dp" android:layout_marginEnd="28dp" android:src="@drawable/pausar" android:contentDescription="Pausar"/>
+            <ImageButton android:id="@+id/tocar" style="@style/Icone" android:layout_marginStart="12dp" android:layout_marginEnd="12dp" android:src="@drawable/pausar" android:contentDescription="Pausar"/>
             <ImageButton android:id="@+id/proxima" style="@style/Icone" android:src="@drawable/proxima" android:contentDescription="Próxima música"/>
-        </LinearLayout>
-        <LinearLayout android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginBottom="10dp" android:gravity="center_vertical">
-            <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/volume" android:importantForAccessibility="no"/>
-            <SeekBar android:id="@+id/volume" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:progressDrawable="@drawable/trilho" android:thumb="@drawable/dedo" android:splitTrack="false" android:background="@null" android:contentDescription="Volume"/>
+            <Space android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1"/>
+            <ImageButton android:id="@+id/extra2" style="@style/Icone" android:scaleType="fitCenter" android:padding="13dp"/>
         </LinearLayout>
     </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
     <LinearLayout android:id="@+id/escolher" android:layout_width="match_parent" android:layout_height="48dp" android:gravity="center_vertical">
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="4dp" android:text="Timer" android:textColor="@color/cinza" android:textSize="15sp"/>
         <TextView android:id="@+id/m1" style="@style/Minutos" android:text="1" android:contentDescription="Timer de 1 minuto"/>
@@ -44,19 +46,29 @@
         <ImageButton android:id="@+id/segura" style="@style/Icone" android:layout_marginStart="4dp" android:src="@drawable/pausar" android:contentDescription="Pausar o timer"/>
         <ImageButton android:id="@+id/cancela" style="@style/Icone" android:src="@drawable/fechar" android:contentDescription="Cancelar o timer"/>
     </LinearLayout>
+        <TextView android:id="@+id/cronometro" style="@style/Minutos" android:layout_width="match_parent" android:layout_weight="0" android:layout_marginStart="0dp" android:layout_marginTop="10dp" android:text="Começar cronômetro"/>
     <LinearLayout android:id="@+id/contando" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="52dp" android:gravity="center_vertical">
         <TextView android:id="@+id/passando" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:singleLine="true" android:textColor="#ffffff" android:textSize="32sp" android:fontFeatureSettings="tnum"/>
         <ImageButton android:id="@+id/crono_segura" style="@style/Icone" android:src="@drawable/pausar"/>
         <ImageButton android:id="@+id/crono_zera" style="@style/Icone" android:src="@drawable/fechar" android:contentDescription="Zerar o cronômetro"/>
     </LinearLayout>
-    <LinearLayout android:id="@+id/ferramentas" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:layout_marginStart="-3dp" android:layout_marginEnd="-3dp">
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+    <LinearLayout android:id="@+id/ferramentas" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="-3dp" android:layout_marginEnd="-3dp">
         <TextView android:id="@+id/lanterna" style="@style/Ferramenta" android:drawableTop="@drawable/lanterna" android:text="Lanterna"/>
         <TextView android:id="@+id/print" style="@style/Ferramenta" android:drawableTop="@drawable/print" android:text="Print"/>
         <TextView android:id="@+id/bloquear" style="@style/Ferramenta" android:drawableTop="@drawable/bloquear" android:text="Bloquear"/>
-        <TextView android:id="@+id/cronometro" style="@style/Ferramenta" android:drawableTop="@drawable/cronometro" android:text="Contar"/>
+        <TextView android:id="@+id/ajustar" style="@style/Ferramenta" android:drawableTop="@drawable/ajustes" android:text="Ajustes"/>
     </LinearLayout>
-    <LinearLayout android:id="@+id/acabou" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:gravity="center_vertical">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="8dp" android:gravity="center_vertical">
+            <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/volume" android:importantForAccessibility="no"/>
+            <SeekBar android:id="@+id/volume" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:progressDrawable="@drawable/trilho" android:thumb="@drawable/dedo" android:splitTrack="false" android:background="@null" android:contentDescription="Volume"/>
+        </LinearLayout>
+        </LinearLayout>
+    </io.github.caranguejonabarra.ilha.Paginas>
+    <Space android:id="@+id/pontinhos" android:layout_width="1dp" android:layout_height="26dp"/>
+    <LinearLayout android:id="@+id/acabou" android:layout_marginBottom="14dp" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:gravity="center_vertical">
         <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Acabou o tempo" android:textColor="#ffffff" android:textSize="20sp" android:fontFamily="sans-serif-medium"/>
-        <TextView android:id="@+id/para" style="@style/Acao" android:text="Parar"/>
+        <TextView android:id="@+id/para" style="@style/Acao" android:background="@drawable/amarelo" android:textColor="@color/noite" android:text="Parar"/>
     </LinearLayout>
 </LinearLayout>

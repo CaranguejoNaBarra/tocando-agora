@@ -1,4 +1,4 @@
 <ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="#55ffffff"><item><selector>
-    <item android:state_activated="true"><shape><corners android:radius="18dp"/><solid android:color="#8a6400"/></shape></item>
-    <item><shape><corners android:radius="18dp"/><solid android:color="@color/botao"/></shape></item>
+    <item android:state_activated="true"><shape><corners android:radius="18dp"/><solid android:color="#8a6400"/><stroke android:width="1.2dp" android:color="#b3ffffff"/></shape></item>
+    <item><shape><corners android:radius="18dp"/><solid android:color="@color/botao"/><stroke android:width="1.2dp" android:color="#b3ffffff"/></shape></item>
 </selector></item></ripple>

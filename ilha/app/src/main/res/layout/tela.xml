@@ -52,7 +52,7 @@
             <TextView android:id="@+id/topo_mais" style="@style/Passinho" android:text="+" android:contentDescription="Aumentar: Distância do topo"/>
         </LinearLayout>
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
-            <Button android:id="@+id/padrao" style="@style/Acao" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="14dp" android:text="Voltar ao original" android:textAllCaps="false" android:stateListAnimator="@null" android:background="@drawable/bolinha" android:textColor="@color/tinta"/>
+            <Button android:id="@+id/padrao" style="@style/Acao" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="14dp" android:text="Voltar ao original" android:textAllCaps="false" android:stateListAnimator="@null" />
         </LinearLayout>
     </LinearLayout>
     <LinearLayout style="@style/Cartao">
@@ -60,13 +60,13 @@
         <Switch android:id="@+id/parada" style="@style/Chave" android:text="Sempre, mesmo sem nada acontecendo"/>
         <Switch android:id="@+id/com_musica" style="@style/Chave" android:text="Quando toca música"/>
         <Switch android:id="@+id/com_carga" style="@style/Chave" android:text="Quando liga o carregador"/>
-        <Button android:id="@+id/testa" style="@style/Acao" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="14dp" android:text="Ver o aviso do carregador" android:textAllCaps="false" android:stateListAnimator="@null" android:background="@drawable/bolinha" android:textColor="@color/tinta"/>
+        <Button android:id="@+id/testa" style="@style/Acao" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="14dp" android:text="Ver o aviso do carregador" android:textAllCaps="false" android:stateListAnimator="@null" />
     </LinearLayout>
     <LinearLayout style="@style/Cartao">
         <TextView style="@style/Titulo" android:text="Como usar"/>
         <TextView style="@style/Texto" android:text="Toque na ilha para abrir."/>
         <TextView style="@style/Texto" android:text="Deslize para cima, ou toque fora, para fechar."/>
-        <TextView style="@style/Texto" android:text="Segure para voltar a esta tela."/>
+        <TextView style="@style/Texto" android:text="Arraste para o lado para trocar entre música, timer e atalhos."/>
         <TextView style="@style/Texto" android:text="Com o celular deitado ela se esconde."/>
     </LinearLayout>
     </LinearLayout>

@@ -25,24 +25,33 @@ if [ "$1" = musica ]; then
 adb shell input swipe 360 1400 360 300 300; sleep 1; foto 2b-ajustes $T; adb shell input swipe 360 1400 360 300 300; sleep 1; foto 2c-ajustes $T
 adb shell am start -W -n teste.tocador/.Toca; confere "estado=2 musica=Mar.*tocando=true"; sleep 1; foto 5-musica
 adb shell dumpsys battery set level 47; adb shell dumpsys battery set ac 1; confere "estado=3 .*carga=47"; sleep 1; foto 4-carregando; confere "estado=2 "
-toca pilula; confere "estado=4"; sleep 1; foto 6-aberta; folgado musica
+# segurar não abre mais o app de ajustes
+adb shell input swipe 360 33 360 33 1200; sleep 1; adb shell dumpsys window | grep mCurrentFocus | grep -q "$P" && erro "segurar abriu o app"
+estado | grep -q "estado=4" || toca pilula; confere "estado=4"; sleep 1; foto 6-aberta; folgado musica
 toca proxima; log "Tocador *: next"; confere "faixa 2"
 toca tocar; log "Tocador *: pause"; confere "tocando=false"
 toca tocar; log "Tocador *: play"; confere "tocando=true"
-toca m5; confere "estado=2 .*timer=29[0-9]"; sleep 1; foto 7-musica-e-timer
-toca pilula; confere "estado=4"; toca mais; confere "timer=3[45][0-9]"; toca segura; toca cronometro; confere "crono=[1-9]"; sleep 1; foto 8-tudo-junto $T; folgado "tudo junto"
+toca extra1; log "extra aleatorio"; toca extra2; log "extra curtir"
+Y=$(estado | grep "^ILHA tocar " | cut -d' ' -f4); adb shell input tap 400 $((Y - 90)); log "Tocador *: foi para"
+L=110; lado() { adb shell input swipe $1 $L $2 $L 150; sleep 1; }
+lado 550 150; confere "pagina=1"; toca m5; confere "estado=2 .*timer=29[0-9]"; sleep 1; foto 7-musica-e-timer
+toca pilula; confere "pagina=0"; lado 550 150; confere "pagina=1"; toca mais; confere "timer=3[45][0-9]"; toca segura; toca cronometro; confere "crono=[1-9]"; sleep 1; foto 8-timer-e-cronometro; folgado "timer"
 A=$(estado | grep -o 'timer=[0-9]*'); sleep 2; [ "$A" = "$(estado | grep -o 'timer=[0-9]*')" ] || erro "o timer pausado andou"
-toca cancela; toca crono_zera; confere "timer=-1 .*crono=-1"
+toca cancela; toca crono_zera; confere "timer=-1 .*crono=-1"; lado 550 150; confere "pagina=2"; sleep 1; foto 8b-atalhos; folgado atalhos
+lado 150 550; lado 150 550; confere "pagina=0"
+# pausada continua na ilha, mesmo se o player fechar
+toca tocar; confere "tocando=false"; adb shell input tap 360 1500; confere "estado=2 "; adb shell am force-stop teste.tocador; sleep 3; confere "estado=2 musica=Mar.*tocando=false"; foto 5b-pausada
+adb shell am start -W -n teste.tocador/.Toca; confere "tocando=true"; toca pilula
 adb shell input tap 360 1500; confere "estado=2 "; sleep 2 # tocar fora fecha
 adb shell input swipe 60 10 60 1200 300; sleep 2; adb shell dumpsys window | grep -q "mCurrentFocus=.*NotificationShade" || erro "a ilha segurou o gesto de puxar as notificacoes"; adb shell cmd statusbar collapse; sleep 1
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; confere "estado=0 "; adb shell settings put system user_rotation 0; confere "estado=2 "
 elif [ "$1" = timer ]; then
 toca pilula; confere "estado=4"; sleep 1; foto 9-aberta-vazia; folgado vazia
 toca lanterna; sleep 1; echo "::notice::$(estado | grep -o 'lanterna=.*')"
-estado | grep -q "estado=4" || toca pilula; toca m1; confere "estado=2 .*timer=5[0-9]"; sleep 1; foto 11-timer
-toca pilula; toca print; for i in $(seq 12); do adb shell "find /sdcard/Pictures /sdcard/DCIM -name '*creenshot*' 2>/dev/null" | grep -q . && break; sleep 1; done
+L=160; lado() { adb shell input swipe $1 $L $2 $L 150; sleep 1; }; estado | grep -q "estado=4" || toca pilula; lado 250 850; confere "pagina=1"; toca m1; confere "estado=2 .*timer=5[0-9]"; sleep 1; foto 11-timer
+toca pilula; lado 850 250; confere "pagina=2"; toca print; for i in $(seq 12); do adb shell "find /sdcard/Pictures /sdcard/DCIM -name '*creenshot*' 2>/dev/null" | grep -q . && break; sleep 1; done
 adb shell "find /sdcard/Pictures /sdcard/DCIM -name '*creenshot*'" | grep . || erro "o botao de print nao salvou nada"
-confere "estado=2 "; toca pilula; toca bloquear; sleep 2; adb shell dumpsys power | grep -q "mWakefulness=Awake" && erro "o botao de bloquear nao apagou a tela"
+confere "estado=2 "; toca pilula; lado 850 250; toca bloquear; sleep 2; adb shell dumpsys power | grep -q "mWakefulness=Awake" && erro "o botao de bloquear nao apagou a tela"
 for i in $(seq 75); do estado | grep -q "alarme=true" && break; sleep 1; done; confere "estado=4 .*alarme=true"; sleep 1; foto 12-acabou $T; folgado acabou
 adb shell dumpsys power | grep -q "mWakefulness=Awake" || erro "a tela nao acendeu no fim do timer"
 toca para; confere "estado=1 .*alarme=false"

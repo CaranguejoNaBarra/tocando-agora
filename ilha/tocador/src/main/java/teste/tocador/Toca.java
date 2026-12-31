@@ -15,6 +15,8 @@ public class Toca extends Activity {
         super.onCreate(b);
         s = new MediaSession(this, "teste");
         s.setCallback(new MediaSession.Callback() {
+            @Override public void onCustomAction(String a, Bundle b) { Log.i("Tocador", "extra " + a); }
+            @Override public void onSeekTo(long p) { Log.i("Tocador", "foi para " + p); }
             @Override public void onPlay() { Log.i("Tocador", "play"); estado(true); }
             @Override public void onPause() { Log.i("Tocador", "pause"); estado(false); }
             @Override public void onSkipToNext() { Log.i("Tocador", "next"); faixa++; musica(); estado(true); }
@@ -37,6 +39,7 @@ public class Toca extends Activity {
     }
     private void estado(boolean toca) {
         s.setPlaybackState(new PlaybackState.Builder().setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS | PlaybackState.ACTION_SEEK_TO)
+            .addCustomAction("aleatorio", "Aleatório", android.R.drawable.ic_menu_sort_by_size).addCustomAction("curtir", "Curtir", android.R.drawable.btn_star_big_on)
             .setState(toca ? PlaybackState.STATE_PLAYING : PlaybackState.STATE_PAUSED, 62000, toca ? 1 : 0).build());
     }
     @Override protected void onDestroy() { s.release(); super.onDestroy(); }

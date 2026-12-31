@@ -80,6 +80,9 @@ public class Tela extends Activity {
         if (Atualiza.estado == Atualiza.CONFIRMA && hasWindowFocus() && ++sozinha > 3) { sozinha = 0; Atualiza.estado = Atualiza.TEM; } else if (!hasWindowFocus()) sozinha = 0;
         texto(R.id.nova_texto, d);
         texto(R.id.atualizar, b);
+        Button bt = findViewById(R.id.atualizar);
+        boolean tem = Atualiza.estado == Atualiza.TEM; // com versão nova, o botão chama atenção
+        if (!Boolean.valueOf(tem).equals(bt.getTag())) { bt.setTag(tem); bt.setBackgroundResource(tem ? R.drawable.amarelo : R.drawable.contorno); bt.setTextColor(getColor(tem ? R.color.noite : R.color.tinta)); }
         findViewById(R.id.atualizar).setEnabled(Atualiza.estado != Atualiza.PROCURANDO && Atualiza.estado != Atualiza.BAIXANDO);
     }
     private int sozinha;

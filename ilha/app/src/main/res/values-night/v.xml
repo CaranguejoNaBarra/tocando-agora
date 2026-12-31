@@ -1,3 +1,0 @@
-<resources>
-    <color name="areia">#14262b</color><color name="papel">#1e353b</color><color name="tinta">#f3f7f5</color><color name="apagado">#a9bfc2</color><color name="ceu">#0d3a45</color><color name="astro">#f6edcf</color><color name="folha">#1f8a62</color><color name="onda1">#125463</color><color name="onda2">#17687a</color><color name="destaque">#ffc629</color><color name="cinza_claro">#2b464d</color><bool name="claro">false</bool>
-</resources>
