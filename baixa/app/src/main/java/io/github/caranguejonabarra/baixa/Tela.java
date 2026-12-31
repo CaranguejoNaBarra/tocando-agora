@@ -109,7 +109,7 @@ public class Tela extends Activity {
                     if (n != busca) return;
                     fase(R.id.problema);
                     escreve(R.id.erro, Motor.explica(e));
-                    escreve(R.id.detalhe, Motor.erro(e));
+                    escreve(R.id.detalhe, Motor.historico.isEmpty() ? Motor.erro(e) : Motor.historico.trim());
                 });
             }
         }).start();
@@ -196,7 +196,7 @@ public class Tela extends Activity {
             info = f.getPath();
         } catch (IOException e) { Log.w("BaixaVideo", "info: " + e); }
         startForegroundService(new Intent(this, Baixa.class).putExtra("link", v.link).putExtra("info", info)
-            .putExtra("formato", o.formato).putExtra("junta", o.junta).putExtra("converte", o.converte));
+            .putExtra("formato", o.formato).putExtra("junta", o.junta).putExtra("converte", o.converte).putExtra("lado", o.lado));
         if (Baixa.ocupado) avisa("Entrou na fila.");
     }
 

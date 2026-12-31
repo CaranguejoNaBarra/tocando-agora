@@ -45,6 +45,10 @@ LINK=http://10.0.2.2:8099/nao-existe; compartilha; sleep 12; foto 5-erro
 adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb shell cat /sdcard/u.xml | grep -q "não existe mais" || erro "nao explicou o erro"
 adb shell settings delete global baixa_casa; adb shell am force-stop $P; sleep 1
 # YouTube de verdade: aqui só informa, porque ele costuma recusar os servidores do GitHub
+# este clipe so abre com o JavaScript funcionando
+LINK='https://youtu.be/ztiMpjDmg_I?is=KWwMAc-rmnxcVCpF'; compartilha
+for i in $(seq 40); do acha procurando > pos; [ -s pos ] || break; sleep 3; done; sleep 3; foto 5b-kebrada
+[ -n "$(acha opcoes)" ] && echo "::notice::o clipe do Kebrada Boyz abriu"
 LINK='https://www.youtube.com/watch?v=dQw4w9WgXcQ'; compartilha
 for i in $(seq 25); do acha procurando > pos; [ -s pos ] || break; sleep 3; done; sleep 4; foto 6-youtube
 [ -n "$(acha opcoes)" ] && { echo "::notice::o YouTube respondeu"; rola; toca aba_audio; foto 7-youtube; toca MP3; for i in $(seq 25); do adb shell "ls '/sdcard/Music/Baixa Vídeo'" | grep Rick | grep -qv pending && { echo "::notice::baixou o audio do YouTube"; break; }; sleep 3; done
