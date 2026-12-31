@@ -36,6 +36,8 @@ class Ilha extends FrameLayout {
     private Bitmap capaPronta;
     private float x0, y0;
     private final EditText busca, nota;
+    private final Voz voz;
+    private Runnable manda;   // o pedido falado que está para sair
     private EditText campo;   // o que está sendo digitado
     private String apagada, nomeFone;
     private long redeQuando, redeVeio, redeFoi;
@@ -72,8 +74,35 @@ class Ilha extends FrameLayout {
         clique(R.id.acesa, () -> s.naoApaga(!s.telaAcesa()));
         busca = painel.findViewById(R.id.busca);
         nota = painel.findViewById(R.id.nota);
+        // quebra a linha em vez de rolar para o lado, mas o Enter continua pesquisando
+        busca.setHorizontallyScrolling(false);
+        busca.setMaxLines(3);
         for (EditText e : new EditText[]{busca, nota}) e.setOnTouchListener((v, m) -> { if (m.getActionMasked() == MotionEvent.ACTION_UP) { campo = e; e.requestFocus(); s.teclado(true); mostraTeclado(); } return false; });
         clique(R.id.pesquisar, this::pesquisa);
+        clique(R.id.claude, () -> { String t = busca.getText().toString(); if (!t.isBlank()) { busca.setText(""); s.claude(t); } });
+        voz = new Voz(s, new Voz.Ouve() {
+            @Override public void parcial(String t) { busca.setText(t); busca.setSelection(busca.length()); }
+            @Override public void fim(String t) {
+                String[] q = Voz.quem(t);
+                ouviu();
+                parcial(q[1]);
+                if (q[0] == null) { s.adia(); return; } // sem chamar ninguém, a pessoa escolhe no botão
+                // dá tempo de ler o que ela entendeu
+                postDelayed(manda = () -> { manda = null; if (estado != ABERTA) return; busca.setText(""); if (q[0].equals("claude")) s.claude(q[1]); else s.pesquisa(q[1]); }, 900);
+            }
+            @Override public void falhou(String porque) { ouviu(); busca.setText(""); busca.setHint(porque); s.adia(); }
+            @Override public void altura(float a) { View v = painel.findViewById(R.id.microfone); v.setScaleX(1 + .12f * a); v.setScaleY(1 + .12f * a); }
+        });
+        clique(R.id.microfone, () -> {
+            if (voz.ouvindo()) { calaVoz(); s.adia(); return; }
+            if (!Voz.pode(s)) { s.pedeMicrofone(); return; }
+            s.teclado(false);
+            busca.setText("");
+            busca.setHint("Ouvindo…");
+            painel.findViewById(R.id.microfone).setActivated(true);
+            voz.comeca();
+            s.adia();
+        });
         busca.setOnEditorActionListener((v, a, k) -> { if (k == null || k.getAction() == KeyEvent.ACTION_DOWN) pesquisa(); return true; });
         nota.setText(Servico.opcoes(s).getString("nota", ""));
         nota.addTextChangedListener(new android.text.TextWatcher() {
@@ -99,6 +128,9 @@ class Ilha extends FrameLayout {
         });
         setOnClickListener(v -> { if (estado != ABERTA) s.abre(); });
     }
+    boolean ouvindo() { return voz.ouvindo(); }
+    void calaVoz() { if (manda != null) { removeCallbacks(manda); manda = null; } if (!voz.ouvindo() && !painel.findViewById(R.id.microfone).isActivated()) { busca.setHint(R.string.pergunte); return; } voz.para(); ouviu(); }
+    private void ouviu() { View v = painel.findViewById(R.id.microfone); v.setActivated(false); v.setScaleX(1); v.setScaleY(1); busca.setHint(R.string.pergunte); }
     private void pesquisa() { String t = busca.getText().toString(); if (t.isBlank()) return; busca.setText(""); s.pesquisa(t); }
     private void botoesNota() {
         boolean tem = nota.length() > 0, volta = !tem && apagada != null;
@@ -480,12 +512,12 @@ class Ilha extends FrameLayout {
     private int telaLarga() { return getWidth(); }
     /** Para o teste automático: em que pé está e onde ficam os botões. */
     void conta(java.io.PrintWriter p) {
-        p.println("ILHA estado=" + estado + " musica=" + s.musica.nome + " tocando=" + s.musica.tocando() + " timer=" + (s.tempo.tem() ? s.tempo.falta() / 1000 : -1) + " alarme=" + s.tocandoAlarme() + " carga=" + s.carga + " crono=" + (s.crono.tem() ? s.crono.passou() / 1000 : -1) + " lanterna=" + s.acesaLanterna + " aviso=" + s.avisoTipo + " acesa=" + s.telaAcesa() + " escreve=" + s.escreve + " nota=" + nota.length() + " recados=" + Avisos.lista.size());
+        p.println("ILHA estado=" + estado + " musica=" + s.musica.nome + " tocando=" + s.musica.tocando() + " timer=" + (s.tempo.tem() ? s.tempo.falta() / 1000 : -1) + " alarme=" + s.tocandoAlarme() + " carga=" + s.carga + " crono=" + (s.crono.tem() ? s.crono.passou() / 1000 : -1) + " lanterna=" + s.acesaLanterna + " aviso=" + s.avisoTipo + " acesa=" + s.telaAcesa() + " escreve=" + s.escreve + " ouve=" + voz.ouvindo() + " busca=" + busca.length() + " nota=" + nota.length() + " recados=" + Avisos.lista.size());
         p.println("ILHA pilula " + (int) meio + " " + (int) (topo + altura / 2) + " tamanho " + (int) w + "x" + (int) h);
         if (estado == ABERTA) aperto(painel, p);
         p.println("ILHA pagina=" + paginas.atual());
         int[] o = new int[2];
-        for (int id : new int[]{R.id.tocar, R.id.proxima, R.id.anterior, R.id.m1, R.id.m5, R.id.mais, R.id.segura, R.id.cancela, R.id.para, R.id.lanterna, R.id.print, R.id.bloquear, R.id.cronometro, R.id.crono_segura, R.id.crono_zera, R.id.versao, R.id.extra1, R.id.extra2, R.id.ajustar, R.id.acesa, R.id.rede, R.id.busca, R.id.pesquisar, R.id.nota, R.id.copiar, R.id.limpar, R.id.recados, R.id.fone}) {
+        for (int id : new int[]{R.id.tocar, R.id.proxima, R.id.anterior, R.id.m1, R.id.m5, R.id.mais, R.id.segura, R.id.cancela, R.id.para, R.id.lanterna, R.id.print, R.id.bloquear, R.id.cronometro, R.id.crono_segura, R.id.crono_zera, R.id.versao, R.id.extra1, R.id.extra2, R.id.ajustar, R.id.acesa, R.id.rede, R.id.busca, R.id.pesquisar, R.id.claude, R.id.microfone, R.id.nota, R.id.copiar, R.id.limpar, R.id.recados, R.id.fone}) {
             View v = painel.findViewById(id);
             v.getLocationOnScreen(o);
             if (v.isShown() && o[0] >= 0 && o[0] < telaLarga()) p.println("ILHA " + getResources().getResourceEntryName(id) + " " + (o[0] + v.getWidth() / 2) + " " + (o[1] + v.getHeight() / 2));

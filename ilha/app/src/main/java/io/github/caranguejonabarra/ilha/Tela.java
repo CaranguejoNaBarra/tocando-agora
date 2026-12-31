@@ -22,6 +22,7 @@ public class Tela extends Activity {
         findViewById(R.id.liga_ilha).setOnClickListener(v -> abre(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
         findViewById(R.id.liga_musica).setOnClickListener(v -> acesso(Ouvinte.class));
         findViewById(R.id.liga_mensagem).setOnClickListener(v -> acesso(Avisos.class));
+        if (b == null) microfone(getIntent());
         findViewById(R.id.libera).setOnClickListener(v -> abre(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))));
         findViewById(R.id.testa).setOnClickListener(v -> { if (Servico.eu != null) Servico.eu.avisaCarga(); });
         for (int i = 0; i < 3; i++) {
@@ -41,6 +42,20 @@ public class Tela extends Activity {
     private void acesso(Class<?> c) {
         if (!abre(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, new ComponentName(this, c).flattenToString())))
             abre(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+    }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); microfone(i); }
+    private void microfone(Intent i) {
+        if (!i.getBooleanExtra("microfone", false)) return;
+        i.removeExtra("microfone");
+        requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, 1);
+    }
+    @Override public void onRequestPermissionsResult(int q, String[] p, int[] r) {
+        if (r.length == 0) return;
+        boolean sim = r[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
+        Toast.makeText(this, sim ? "Pronto. Toque no microfone da ilha de novo" : "Sem o microfone, dá para digitar a pergunta", Toast.LENGTH_LONG).show();
+        // negado de vez: o Android não pergunta mais, só dá para ligar nos dados do app
+        if (!sim && !shouldShowRequestPermissionRationale(p[0])) abre(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+        else if (sim) finish();
     }
     private int medida(int n) { return Servico.opcoes(this).getInt(NOMES[n], 0); }
     private void ajusta(int n, int v) {

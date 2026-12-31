@@ -72,9 +72,15 @@
             <TextView android:id="@+id/rede" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="end" android:lines="2" android:textColor="@color/cinza" android:textSize="13dp" android:fontFeatureSettings="tnum"/>
         </LinearLayout>
         </LinearLayout>
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
-            <EditText android:id="@+id/busca" style="@style/Campo" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:singleLine="true" android:hint="Pesquisar no Google" android:inputType="text" android:imeOptions="actionSearch|flagNoExtractUi"/>
-            <ImageButton android:id="@+id/pesquisar" style="@style/Icone" android:layout_marginStart="4dp" android:src="@drawable/lupa" android:contentDescription="Pesquisar no Google"/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+                <EditText android:id="@+id/busca" style="@style/Campo" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:maxLines="3" android:hint="@string/pergunte" android:inputType="textCapSentences" android:imeOptions="actionSearch|flagNoExtractUi"/>
+                <ImageButton android:id="@+id/microfone" style="@style/Icone" android:layout_marginStart="8dp" android:background="@drawable/microfone_fundo" android:src="@drawable/microfone" android:contentDescription="Falar"/>
+            </LinearLayout>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp">
+                <TextView android:id="@+id/claude" style="@style/Minutos" android:layout_marginStart="0dp" android:text="Claude" android:contentDescription="Perguntar ao Claude"/>
+                <TextView android:id="@+id/pesquisar" style="@style/Minutos" android:layout_marginStart="8dp" android:text="Google" android:contentDescription="Pesquisar no Google"/>
+            </LinearLayout>
         </LinearLayout>
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
             <EditText android:id="@+id/nota" style="@style/Campo" android:layout_width="match_parent" android:layout_height="wrap_content" android:minLines="2" android:maxLines="4" android:gravity="top|start" android:hint="Anote aqui. Fica guardado sozinho." android:inputType="textMultiLine|textCapSentences" android:imeOptions="flagNoExtractUi"/>

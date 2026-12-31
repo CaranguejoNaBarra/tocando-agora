@@ -1,4 +1,5 @@
 <resources>
+    <string name="pergunte">Pergunte ou pesquise</string>
     <string name="resumo">Desenha a ilha no topo da tela</string>
     <string name="descricao">Mostra música, timer e carregamento numa pílula em volta da câmera. A Ilha usa esta permissão para desenhar por cima da barra de status e para os botões de print e de bloquear a tela. Ela não lê o que está na sua tela nem o que você digita. A internet só é usada para procurar versão nova.</string>
     <color name="sol">#ffc629</color><color name="noite">#1c1420</color>

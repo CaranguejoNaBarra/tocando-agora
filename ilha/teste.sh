@@ -84,6 +84,13 @@ toca acesa; confere "acesa=false"; adb shell dumpsys power | grep -qE "SCREEN_BR
 lado 550 150; confere "pagina=3"; folgado google; toca busca; confere "escreve=true"; sleep 2; foto 22-google $T; adb shell dumpsys input_method | grep -q "mInputShown=true" || erro "o teclado nao abriu"
 adb shell input text ondas; sleep 10; estado | grep -q "estado=4 .*escreve=true" || erro "fechou enquanto digitava"
 adb shell input keyevent 66; log "act=android.intent.action.WEB_SEARCH"; confere "estado=2 .*escreve=false"; sleep 4; foto 23-pesquisou $T
+# voz: sem permissão pede; com ela, escuta de verdade; e uma frase pronta confere para onde vai
+adb shell input keyevent 3; sleep 1; toca pilula; for i in 1 2 3; do lado 550 150; done; confere "pagina=3"; toca microfone; sleep 2; foto 29-pede-microfone $T
+adb shell dumpsys window | grep mCurrentFocus | grep -qi permission || erro "nao pediu o microfone"
+adb shell input keyevent 3; adb shell pm grant $P android.permission.RECORD_AUDIO; sleep 1; confere "estado="; toca pilula; for i in 1 2 3; do lado 550 150; done; confere "pagina=3"
+toca microfone; foto 30-ouvindo; echo "::notice::microfone: $(estado | grep -o 'ouve=[a-z]*') $(adb logcat -d | grep -o 'voz: .*' | tail -2 | tr '\n' ' ')"; folgado perguntas; adb shell input tap 360 1500; confere "estado=2 .*ouve=false"
+adb shell settings put global ilha_voz "'Claude, que peixe tem nome de rei?'"; toca pilula; for i in 1 2 3; do lado 550 150; done; toca microfone; log "START.*claude.ai/new"; confere "estado=2 "
+adb shell settings put global ilha_voz "'ondas grandes'"; adb shell input keyevent 3; sleep 1; toca pilula; for i in 1 2 3; do lado 550 150; done; toca microfone; confere "estado=4 .*busca=13"; sleep 1; foto 31-escolhe; adb shell input tap 360 1500; confere "estado=2 "
 adb shell input keyevent 3; sleep 1; toca pilula; for i in 1 2 3 4; do lado 550 150; done; confere "pagina=4"; toca nota; confere "escreve=true"; sleep 2; adb shell input text "comprar%spao"; confere "nota=11 "; sleep 1; foto 24-nota $T
 adb shell input tap 360 800; confere "estado=2 .*escreve=false" # tocar fora fecha, mesmo digitando
 toca pilula; for i in 1 2 3 4; do lado 550 150; done; toca limpar; confere "nota=0 "; toca limpar; confere "nota=11 "; toca copiar; sleep 1; foto 25-nota; folgado nota

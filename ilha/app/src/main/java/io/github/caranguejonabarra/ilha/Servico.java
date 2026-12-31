@@ -156,6 +156,7 @@ public class Servico extends AccessibilityService {
         int e = trancada || (deitada && !alarme) || oculta ? Ilha.ESCONDIDA : aberta ? Ilha.ABERTA : aviso ? Ilha.AVISO : toca || tempo.tem() || crono.tem() ? Ilha.ATIVA
             : opcoes(this).getBoolean("parada", true) ? Ilha.PARADA : Ilha.ESCONDIDA;
         if (escreve && e != Ilha.ABERTA) teclado(false);
+        if (e != Ilha.ABERTA) ilha.calaVoz();
         ilha.vai(e);
         if (trancada) ilha.some();
         agenda();
@@ -174,7 +175,7 @@ public class Servico extends AccessibilityService {
     void abre() { aberta = true; h.removeCallbacks(tiraAviso); aviso = false; atualiza(); adia(); }
     void fecha() { if (alarme) return; h.removeCallbacks(some); aberta = false; atualiza(); }
     /** Fecha sozinha se ninguém mexer. */
-    void adia() { h.removeCallbacks(some); if (!escreve) h.postDelayed(some, 8000); }
+    void adia() { h.removeCallbacks(some); if (!escreve && !ilha.ouvindo()) h.postDelayed(some, 8000); }
     void ajustes() { startActivity(new Intent(this, Tela.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
 
     private final CameraManager.TorchCallback flash = new CameraManager.TorchCallback() {
@@ -248,6 +249,18 @@ public class Servico extends AccessibilityService {
         ilha.foco(sim);
         if (aberta) adia();
     }
+    /** O app do Claude recebe a pergunta como texto compartilhado. Ela também fica copiada, para colar se ele não a puser no lugar. */
+    void claude(String t) {
+        t = t.trim();
+        if (t.isEmpty()) return;
+        fecha();
+        getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Pergunta", t));
+        try { startActivity(new Intent(Intent.ACTION_SEND).setType("text/plain").setPackage("com.anthropic.claude").putExtra(Intent.EXTRA_TEXT, t).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return; }
+        catch (RuntimeException e) { Log.i("Ilha", "sem o app do Claude: " + e); }
+        try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://claude.ai/new?q=" + android.net.Uri.encode(t))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+        catch (RuntimeException e) { Toast.makeText(this, "Não achei o app do Claude", Toast.LENGTH_SHORT).show(); }
+    }
+    void pedeMicrofone() { fecha(); startActivity(new Intent(this, Tela.class).putExtra("microfone", true).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
     void pesquisa(String t) {
         t = t.trim();
         if (t.isEmpty()) return;
