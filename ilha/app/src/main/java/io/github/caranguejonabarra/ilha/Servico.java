@@ -46,6 +46,7 @@ public class Servico extends Service {
 
     private final BroadcastReceiver sistema = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
+            Log.i("Ilha", "aviso " + i.getAction() + " " + i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1));
             switch (String.valueOf(i.getAction())) {
                 case Intent.ACTION_BATTERY_CHANGED -> carga = i.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) * 100 / Math.max(1, i.getIntExtra(BatteryManager.EXTRA_SCALE, 100));
                 case Intent.ACTION_POWER_CONNECTED -> avisaCarga();
@@ -69,7 +70,9 @@ public class Servico extends Service {
         NotificationChannel t = new NotificationChannel("timer", "Fim do timer", NotificationManager.IMPORTANCE_HIGH);
         t.setSound(null, null); // o som é tocado aqui
         m.createNotificationChannel(t);
-        Notification.Builder b = new Notification.Builder(this, alarme ? "timer" : "ilha").setSmallIcon(R.drawable.nota).setContentTitle(alarme ? "Acabou o tempo" : "Ilha ligada")
+        // desbloqueado, o botão está na própria ilha, e o aviso só taparia ela
+        boolean grita = alarme && getSystemService(KeyguardManager.class).isKeyguardLocked();
+        Notification.Builder b = new Notification.Builder(this, grita ? "timer" : "ilha").setSmallIcon(R.drawable.nota).setContentTitle(alarme ? "Acabou o tempo" : "Ilha ligada")
             .setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE).setVisibility(Notification.VISIBILITY_PUBLIC)
             .setContentIntent(PendingIntent.getActivity(this, 0, new Intent(this, Tela.class), PendingIntent.FLAG_IMMUTABLE));
         if (alarme) b.setCategory(Notification.CATEGORY_ALARM).addAction(new Notification.Action.Builder(null, "Parar",

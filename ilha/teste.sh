@@ -21,7 +21,10 @@ adb shell am start -W -a android.settings.SETTINGS; adb shell am start -W -n $P/
 adb shell am start -W -a android.settings.SETTINGS; sleep 1; foto 3-parada
 if [ "$1" = musica ]; then
 # carregamento
-adb shell dumpsys battery set level 47; adb shell dumpsys battery set ac 1; confere "estado=3 .*carga=47"; sleep 1; foto 4-carregando
+adb shell dumpsys battery set level 47; adb shell dumpsys battery set ac 1; date +%T
+for i in $(seq 60); do estado | grep -q "estado=3" && break; sleep .5; done
+estado | grep -q "estado=3 .*carga=47" || { adb shell dumpsys battery | tr '\n' ' '; adb shell dumpsys activity processes $P | grep -iE "curProcState|setAdj|frozen|isFrozen" ; adb shell dumpsys activity broadcasts | grep -B2 -A12 "$P" | head -60; adb shell dumpsys activity broadcasts | grep -iE "deferred|blocked|pending" | head -20; erro "nao avisou o carregamento"; }
+sleep 1; foto 4-carregando
 confere "estado=0 "
 # app que não conta o nome da música
 if [ "$1" = musica ]; then adb shell am start -W -n teste.tocador/.Toca --ez calado true; confere "estado=2 musica=Música tocando"; adb shell am force-stop teste.tocador; confere "tocando=false"; fi
