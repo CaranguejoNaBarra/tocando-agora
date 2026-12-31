@@ -109,7 +109,7 @@ public class Tela extends Activity {
                     if (n != busca) return;
                     fase(R.id.problema);
                     escreve(R.id.erro, Motor.explica(e));
-                    escreve(R.id.detalhe, Motor.erro(e));
+                    escreve(R.id.detalhe, Motor.historico.isEmpty() ? Motor.erro(e) : Motor.historico.trim());
                 });
             }
         }).start();

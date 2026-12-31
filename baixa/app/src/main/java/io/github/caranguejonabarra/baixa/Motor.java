@@ -83,23 +83,36 @@ class Motor {
         synchronized (Motor.class) { Files.move(novo.toPath(), pronto(c).toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE); }
     }
 
+    /** O yt-dlp só lê plugins de uma pasta de verdade, então copia de dentro do app. */
+    private static File plugins(Context c) throws IOException {
+        String onde = "navegador/yt_dlp_plugins/extractor/navegador.py";
+        File pasta = new File(c.getNoBackupFilesDir(), "plugins"), f = new File(pasta, onde);
+        f.getParentFile().mkdirs();
+        try (InputStream i = c.getAssets().open("plugins/" + onde)) { Files.copy(i, f.toPath(), StandardCopyOption.REPLACE_EXISTING); }
+        return pasta;
+    }
+    /** Como foi cada tentativa, para aparecer embaixo do erro. */
+    static volatile String historico = "";
+
     interface Linha { void le(float porcento, String linha); }
     /** Roda o yt-dlp. O YouTube às vezes recusa por engano e aceita logo depois, então insiste antes de desistir. */
     static String roda(Context c, String link, File info, Map<String, String> opcoes, String processo, Consumer<String> diz, Linha l) throws Exception {
         boolean yt = link.matches("(?i)https?://([\\w-]+\\.)*(youtube(-nocookie)?\\.com|youtu\\.be)/.*"), procura = l == null;
         int demorou = 0;
+        historico = "";
         for (int vez = info == null ? 0 : -1; ; vez++) {
             prepara(c);
             boolean[] estourou = {false};
             Timer relogio = new Timer(true);
+            long comeco = System.currentTimeMillis();
             try {
                 YoutubeDLRequest r = new YoutubeDLRequest(vez < 0 ? Collections.emptyList() : Collections.singletonList(link));
                 if (vez < 0) r.addOption("--load-info-json", info.getPath());
                 r.addOption("--no-playlist").addOption("--playlist-items", "1:20").addOption("--socket-timeout", "15").addOption("--no-warnings");
                 r.addOption("--cache-dir", new File(c.getCacheDir(), "yt-dlp").getPath()); // guarda o que já decifrou do YouTube
                 if (vez > 0) r.addOption("-4");
-                // visionos não precisa rodar JavaScript no celular, que é a parte mais lenta, e tem as mesmas resoluções
-                String jeito = !yt ? null : vez == 0 ? "visionos" : vez == 2 ? "tv_samsung" : vez == 3 ? "mweb,web_embedded" : null;
+                if (yt) r.addOption("--plugin-dirs", plugins(c).getPath()).addOption("--extractor-args", Navegador.argumentos(c));
+                String jeito = !yt ? null : vez == 2 ? "tv_samsung" : vez == 3 ? "mweb,web_embedded" : null;
                 if (jeito != null) r.addOption("--extractor-args", "youtube:player_client=" + jeito);
                 for (Map.Entry<String, String> o : opcoes.entrySet()) if (o.getValue() == null) r.addOption(o.getKey()); else r.addOption(o.getKey(), o.getValue());
                 // só a busca tem limite de tempo; um download grande pode demorar mesmo
@@ -107,10 +120,12 @@ class Motor {
                 return YoutubeDL.getInstance().execute(r, processo, (p, falta, linha) -> { if (l != null) l.le(p, linha); return kotlin.Unit.INSTANCE; }).getOut();
             } catch (YoutubeDLException | YoutubeDL.CanceledException e) {
                 if (!estourou[0] && e instanceof YoutubeDL.CanceledException) throw e;
-                Log.w("BaixaVideo", "tentativa " + vez + ": " + (estourou[0] ? "demorou demais" : erro(e)));
+                String que = "tentativa " + vez + ", " + (System.currentTimeMillis() - comeco) / 1000 + "s: " + (estourou[0] ? "demorou demais" : erro(e));
+                Log.w("BaixaVideo", que);
+                historico += que.substring(0, Math.min(110, que.length())) + "\n";
                 if (estourou[0] && ++demorou > 1) throw new IOException("timed out");
-                // -1: o link guardado venceu, procura de novo. O primeiro jeito do YouTube não serve para todo vídeo. Depois, só insiste se o site recusou.
-                if (vez >= 0 && !estourou[0] && !(yt && vez == 0) && (vez > 2 || !robo(erro(e).toLowerCase(Locale.ROOT)))) throw e;
+                // -1: o link guardado venceu, procura de novo. Depois, só insiste se o site recusou.
+                if (vez >= 0 && !estourou[0] && (vez > 2 || !robo(erro(e).toLowerCase(Locale.ROOT)))) throw e;
                 if (vez > 2) throw new IOException("timed out");
                 if (vez >= 0) { diz.accept("Tentando de outro jeito…"); Thread.sleep(1500); }
             } finally { relogio.cancel(); solta(); }
