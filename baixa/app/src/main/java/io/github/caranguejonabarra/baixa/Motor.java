@@ -1,6 +1,7 @@
 package io.github.caranguejonabarra.baixa;
 
 import android.content.*;
+import android.provider.Settings;
 import android.util.Log;
 import com.yausername.ffmpeg.FFmpeg;
 import com.yausername.youtubedl_android.*;
@@ -18,34 +19,48 @@ class Motor {
     private static final long HORA = 3600_000L;
     private static int usando;
 
-    /** Os sites mudam toda hora. Sem o yt-dlp em dia, os downloads param de funcionar. */
-    private static synchronized void prepara(Context c, Consumer<String> diz, boolean insiste) throws Exception {
-        SharedPreferences s = c.getSharedPreferences("motor", Context.MODE_PRIVATE);
-        File bin = new File(c.getNoBackupFilesDir(), "youtubedl-android/yt-dlp/yt-dlp");
+    private static File bin(Context c) { return new File(c.getNoBackupFilesDir(), "youtubedl-android/yt-dlp/yt-dlp"); }
+    private static File pronto(Context c) { return new File(c.getNoBackupFilesDir(), "yt-dlp-novo"); }
+    private static SharedPreferences guarda(Context c) { return c.getSharedPreferences("motor", Context.MODE_PRIVATE); }
+
+    /** Deixa o yt-dlp pronto para rodar. Nada aqui usa a internet, para nunca segurar a busca. */
+    private static synchronized void prepara(Context c) throws Exception {
+        SharedPreferences s = guarda(c);
+        File bin = bin(c);
         long app = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).getLongVersionCode();
-        if (s.getLong("app", 0) != app && usando == 0) { // app novo traz um yt-dlp mais novo que o guardado
-            diz.accept("Preparando… só demora na primeira vez");
+        if (usando == 0 && s.getLong("app", 0) != app) { // app novo traz um yt-dlp mais novo que o guardado
             bin.delete();
+            pronto(c).delete();
             s.edit().putLong("app", app).remove("versao").remove("quando").apply();
         }
         YoutubeDL.getInstance().init(c);
         if (!bin.exists()) YoutubeDL.getInstance().init_ytdlp(c, bin.getParentFile());
         FFmpeg.getInstance().init(c);
-        long passou = System.currentTimeMillis() - s.getLong("quando", 0);
-        if (usando == 0 && (passou < 0 || passou > (insiste ? HORA / 6 : 12 * HORA))) try {
-            HttpURLConnection h = liga(CASA + "latest", false);
-            String onde = h.getHeaderField("Location");
-            h.disconnect();
-            String v = onde == null ? "" : onde.substring(onde.lastIndexOf('/') + 1);
-            if (!v.matches("[\\d.]+")) throw new IOException("sem versao: " + h.getResponseCode());
-            if (!v.equals(s.getString("versao", ""))) {
-                diz.accept("Atualizando o baixador…");
-                troca(c, bin, CASA + "download/" + v + "/");
-            }
-            s.edit().putString("versao", v).putLong("quando", System.currentTimeMillis()).apply();
-            Log.i("BaixaVideo", "yt-dlp " + v);
-        } catch (Exception e) { Log.w("BaixaVideo", "nao atualizou: " + e); } // segue com o que tem
+        if (usando == 0 && pronto(c).exists()) Files.move(pronto(c).toPath(), bin.toPath(), StandardCopyOption.REPLACE_EXISTING);
         usando++;
+    }
+    private static boolean atualizando;
+    /** Os sites mudam toda hora. Sem o yt-dlp em dia, os downloads param de funcionar. Baixa em segundo plano e vale da próxima busca em diante. */
+    static void atualiza(Context c) {
+        SharedPreferences s = guarda(c);
+        long passou = System.currentTimeMillis() - s.getLong("quando", 0);
+        if (passou >= 0 && passou < 12 * HORA) return;
+        synchronized (Motor.class) { if (atualizando) return; atualizando = true; }
+        new Thread(() -> {
+            try {
+                // outro endereço só pode ser posto por cabo, no teste automático
+                String casa = Settings.Global.getString(c.getContentResolver(), "baixa_casa");
+                if (casa == null || casa.isEmpty()) casa = CASA;
+                HttpURLConnection h = liga(casa + "latest", false);
+                String onde = h.getHeaderField("Location"), v = onde == null ? "" : onde.substring(onde.lastIndexOf('/') + 1);
+                h.disconnect();
+                if (!v.matches("[\\d.]+")) throw new IOException("sem versao: " + h.getResponseCode());
+                if (!v.equals(s.getString("versao", ""))) traz(c, casa + "download/" + v + "/");
+                s.edit().putString("versao", v).putLong("quando", System.currentTimeMillis()).apply();
+                Log.i("BaixaVideo", "yt-dlp " + v);
+            } catch (Exception e) { Log.w("BaixaVideo", "nao atualizou: " + e); } // segue com o que tem
+            finally { synchronized (Motor.class) { atualizando = false; } }
+        }).start();
     }
     private static synchronized void solta() { usando--; }
     private static HttpURLConnection liga(String u, boolean segue) throws IOException {
@@ -56,8 +71,8 @@ class Motor {
         h.setRequestProperty("User-Agent", "BaixaVideo");
         return h;
     }
-    private static void troca(Context c, File bin, String de) throws Exception {
-        File novo = new File(bin.getParentFile(), "novo");
+    private static void traz(Context c, String de) throws Exception {
+        File novo = new File(c.getCacheDir(), "yt-dlp-baixando");
         MessageDigest m = MessageDigest.getInstance("SHA-256");
         try (InputStream i = new DigestInputStream(liga(de + "yt-dlp", true).getInputStream(), m)) { Files.copy(i, novo.toPath(), StandardCopyOption.REPLACE_EXISTING); }
         StringBuilder soma = new StringBuilder();
@@ -65,33 +80,45 @@ class Motor {
         try (InputStream i = liga(de + "SHA2-256SUMS", true).getInputStream()) {
             if (!Arrays.asList(new String(i.readAllBytes(), "UTF-8").split("\n")).contains(soma + "  yt-dlp")) { novo.delete(); throw new IOException("arquivo veio diferente"); }
         }
-        Files.move(novo.toPath(), bin.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        synchronized (Motor.class) { Files.move(novo.toPath(), pronto(c).toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE); }
     }
 
     interface Linha { void le(float porcento, String linha); }
     /** Roda o yt-dlp. O YouTube às vezes recusa por engano e aceita logo depois, então insiste antes de desistir. */
     static String roda(Context c, String link, File info, Map<String, String> opcoes, String processo, Consumer<String> diz, Linha l) throws Exception {
+        boolean yt = link.matches("(?i)https?://([\\w-]+\\.)*(youtube(-nocookie)?\\.com|youtu\\.be)/.*"), procura = l == null;
+        int demorou = 0;
         for (int vez = info == null ? 0 : -1; ; vez++) {
-            prepara(c, diz, vez > 0);
+            prepara(c);
+            boolean[] estourou = {false};
+            Timer relogio = new Timer(true);
             try {
                 YoutubeDLRequest r = new YoutubeDLRequest(vez < 0 ? Collections.emptyList() : Collections.singletonList(link));
                 if (vez < 0) r.addOption("--load-info-json", info.getPath());
-                r.addOption("--no-playlist").addOption("--playlist-items", "1:20").addOption("--socket-timeout", "20").addOption("--no-warnings");
+                r.addOption("--no-playlist").addOption("--playlist-items", "1:20").addOption("--socket-timeout", "15").addOption("--no-warnings");
+                r.addOption("--cache-dir", new File(c.getCacheDir(), "yt-dlp").getPath()); // guarda o que já decifrou do YouTube
                 if (vez > 0) r.addOption("-4");
-                if (vez == 2) r.addOption("--extractor-args", "youtube:player_client=tv_samsung");
-                if (vez == 3) r.addOption("--extractor-args", "youtube:player_client=mweb,web_embedded"); // só até 360p, mas quase sempre responde
+                // visionos não precisa rodar JavaScript no celular, que é a parte mais lenta, e tem as mesmas resoluções
+                String jeito = !yt ? null : vez == 0 ? "visionos" : vez == 2 ? "tv_samsung" : vez == 3 ? "mweb,web_embedded" : null;
+                if (jeito != null) r.addOption("--extractor-args", "youtube:player_client=" + jeito);
                 for (Map.Entry<String, String> o : opcoes.entrySet()) if (o.getValue() == null) r.addOption(o.getKey()); else r.addOption(o.getKey(), o.getValue());
+                // só a busca tem limite de tempo; um download grande pode demorar mesmo
+                if (procura) relogio.schedule(new TimerTask() { public void run() { estourou[0] = true; YoutubeDL.getInstance().destroyProcessById(processo); } }, vez == 0 ? 60_000 : 90_000);
                 return YoutubeDL.getInstance().execute(r, processo, (p, falta, linha) -> { if (l != null) l.le(p, linha); return kotlin.Unit.INSTANCE; }).getOut();
-            } catch (YoutubeDLException e) {
-                Log.w("BaixaVideo", "tentativa " + vez + ": " + erro(e));
-                // -1: o link guardado venceu, procura de novo. Depois, só insiste quando a culpa é da desconfiança do site.
-                if (vez >= 0 && (vez > 2 || !robo(erro(e).toLowerCase(Locale.ROOT)))) throw e;
-                if (vez >= 0) { diz.accept("O site recusou. Tentando de outro jeito…"); Thread.sleep(2000); }
-            } finally { solta(); }
+            } catch (YoutubeDLException | YoutubeDL.CanceledException e) {
+                if (!estourou[0] && e instanceof YoutubeDL.CanceledException) throw e;
+                Log.w("BaixaVideo", "tentativa " + vez + ": " + (estourou[0] ? "demorou demais" : erro(e)));
+                if (estourou[0] && ++demorou > 1) throw new IOException("timed out");
+                // -1: o link guardado venceu, procura de novo. O primeiro jeito do YouTube não serve para todo vídeo. Depois, só insiste se o site recusou.
+                if (vez >= 0 && !estourou[0] && !(yt && vez == 0) && (vez > 2 || !robo(erro(e).toLowerCase(Locale.ROOT)))) throw e;
+                if (vez > 2) throw new IOException("timed out");
+                if (vez >= 0) { diz.accept("Tentando de outro jeito…"); Thread.sleep(1500); }
+            } finally { relogio.cancel(); solta(); }
         }
     }
     static Video procura(Context c, String link, String processo, Consumer<String> diz) throws Exception {
         diz.accept("Procurando o vídeo…");
+        Log.i("BaixaVideo", "busca comecou");
         String s = roda(c, link, null, Collections.singletonMap("-J", null), processo, diz, null);
         return new Video(link, s.substring(Math.max(0, s.indexOf('{'))));
     }
@@ -111,7 +138,7 @@ class Motor {
         if (e.contains("private") || e.contains("log in") || e.contains("login") || e.contains("sign in") || e.contains("cookies")) return "Esse vídeo é privado ou exige login, então não dá para baixar.";
         if (e.contains("unsupported url") || e.contains("no video")) return "Não achei nenhum vídeo nesse link.";
         if (e.contains("no space left") || e.contains("enospc")) return "Falta espaço no celular.";
-        if (e.contains("resolve") || e.contains("timed out") || e.contains("unreachable") || e.contains("connection")) return "A internet falhou. Confira a conexão e tente de novo.";
+        if (e.contains("resolve") || e.contains("timed out") || e.contains("unreachable") || e.contains("connection")) return "A internet falhou ou está muito lenta. Confira a conexão e tente de novo.";
         if (e.contains("unavailable") || e.contains("404") || e.contains("removed")) return "Esse vídeo não existe mais ou não está disponível.";
         return "Não consegui com esse link.";
     }

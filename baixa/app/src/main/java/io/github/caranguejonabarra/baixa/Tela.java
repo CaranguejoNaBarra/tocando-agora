@@ -25,6 +25,7 @@ public class Tela extends Activity {
     private static final String PROCESSO = "procura";
     private EditText link;
     private final Handler relogio = new Handler(Looper.getMainLooper());
+    private final Handler relogio2 = new Handler(Looper.getMainLooper());
     private String procurado = "";
     private int busca; // cada link novo invalida a resposta do anterior
     private boolean vendoLista;
@@ -52,7 +53,7 @@ public class Tela extends Activity {
         if (b == null) recebe(getIntent());
     }
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); recebe(i); }
-    @Override protected void onStart() { super.onStart(); Baixa.aoMudar = this::mostra; mostra(); if (vendoLista) lista(); }
+    @Override protected void onStart() { super.onStart(); Baixa.aoMudar = this::mostra; mostra(); if (vendoLista) lista(); Motor.atualiza(getApplicationContext()); }
     @Override protected void onStop() { Baixa.aoMudar = null; super.onStop(); }
     @Override public void onBackPressed() { if (vendoLista) troca(false); else super.onBackPressed(); }
 
@@ -91,12 +92,13 @@ public class Tela extends Activity {
         int n = ++busca;
         fase(R.id.procurando);
         if (!Baixa.ocupado) { Baixa.estado = null; mostra(); } // tira o aviso do download anterior
-        escreve(R.id.passo, "Procurando o vídeo…");
+        passo = "Procurando o vídeo…";
+        conta(n, 0);
         Context c = getApplicationContext();
         new Thread(() -> {
             YoutubeDL.getInstance().destroyProcessById(PROCESSO + (n - 1));
             try {
-                Video v = Motor.procura(c, u, PROCESSO + n, t -> runOnUiThread(() -> { if (n == busca) escreve(R.id.passo, t); }));
+                Video v = Motor.procura(c, u, PROCESSO + n, t -> runOnUiThread(() -> { if (n == busca) passo = t; }));
                 Log.i("BaixaVideo", "achou " + v.titulo + ", opcoes: " + v.opcoes.size());
                 runOnUiThread(() -> { if (n == busca) mostra(v); });
                 Bitmap b = n == busca ? capa(v.capa) : null;
@@ -111,6 +113,13 @@ public class Tela extends Activity {
                 });
             }
         }).start();
+    }
+    private String passo;
+    /** Os segundos passando mostram que não travou. */
+    private void conta(int n, int s) {
+        if (n != busca || findViewById(R.id.procurando).getVisibility() != View.VISIBLE) return;
+        escreve(R.id.passo, passo + (s < 5 ? "" : " " + s + "s") + (s < 20 ? "" : "\nCelulares e sites mais lentos demoram um pouco."));
+        relogio2.postDelayed(() -> conta(n, s + 1), 1000);
     }
     /** Mostra só uma parte por vez; o ícone grande aparece enquanto não tem link. */
     private void fase(int qual) {

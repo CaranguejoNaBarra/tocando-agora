@@ -14,7 +14,7 @@
         </LinearLayout>
         <LinearLayout android:id="@+id/procurando" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="28dp" android:gravity="center" android:orientation="vertical" android:visibility="gone">
             <ProgressBar android:layout_width="44dp" android:layout_height="44dp"/>
-            <TextView android:id="@+id/passo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:gravity="center" android:textSize="16sp" android:textColor="@color/fraco" android:accessibilityLiveRegion="polite"/>
+            <TextView android:id="@+id/passo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:gravity="center" android:textSize="16sp" android:textColor="@color/fraco"/>
         </LinearLayout>
         <LinearLayout android:id="@+id/problema" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:padding="18dp" android:orientation="vertical" android:background="@drawable/cartao" android:visibility="gone">
             <TextView android:id="@+id/erro" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="17sp" android:textColor="@color/claro" android:accessibilityLiveRegion="polite"/>
