@@ -119,7 +119,7 @@ fala "quero ouvir Tim Maia"; log "Tocador *: aberto com Tim Maia"; confere "musi
 python3 -I ilha/claude_de_mentira.py > perguntas.txt 2>&1 & CLAUDE=$!; trap 'kill $CLAUDE' EXIT; adb shell settings put global ilha_api http://10.0.2.2:8098; sleep 1
 fala "coloca um timer de cinco minutos"; log "Tocador *: pause"; confere "tocando=false .*chat=[123]"; for i in $(seq 40); do estado | grep -q "estado=2 .*chat=0" && break; sleep 1; done; confere "estado=2 .*tocando=true .*chat=0"; log "som: soltou, volta=true"; grep -q "pergunta: coloca um timer" perguntas.txt || erro "a pergunta nao chegou"
 # quem já estava pausado continua pausado
-adb shell cmd media_session dispatch pause; confere "tocando=false"; fala "que peixe tem nome de rei"; confere "chat=[123]"; for i in $(seq 40); do estado | grep -q "estado=2 .*chat=0" && break; sleep 1; done; sleep 3; confere "estado=2 .*tocando=false .*chat=0"
+fala "pausa"; sleep 3; confere "estado=2 .*tocando=false"; fala "que peixe tem nome de rei"; confere "chat=[123]"; for i in $(seq 40); do estado | grep -q "estado=2 .*chat=0" && break; sleep 1; done; sleep 3; confere "estado=2 .*tocando=false .*chat=0"
 elif [ "$1" = chama ]; then
 # "Claude" dito em voz alta: liga nos ajustes, baixa o reconhecedor e escuta com o microfone de verdade
 python3 -I ilha/claude_de_mentira.py > perguntas.txt 2>&1 & CLAUDE=$!; trap 'kill $CLAUDE' EXIT; adb shell pm grant $P android.permission.RECORD_AUDIO; adb shell settings put global ilha_api http://10.0.2.2:8098; sleep 1
