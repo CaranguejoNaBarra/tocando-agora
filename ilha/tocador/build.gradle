@@ -3,5 +3,8 @@ android {
     namespace 'teste.tocador'
     compileSdk 34
     defaultConfig { minSdk 33; targetSdk 34; versionCode 1; versionName '1' }
+    // dois players ao mesmo tempo, um deles com o nome de pacote do Spotify, para conferir a prioridade
+    flavorDimensions 'app'
+    productFlavors { outro { dimension 'app' }; spotify { dimension 'app'; applicationId 'com.spotify.music' } }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }

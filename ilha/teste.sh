@@ -3,6 +3,7 @@
 #   musica   música, volume, carregamento, toque passando para o app de baixo (câmera no meio, tela do tamanho de um A06, letra grande)
 #   timer    timer até o fim, cronômetro, lanterna, print, bloqueio
 #   bloqueio some na tela de bloqueio, menos quando o timer acaba
+#   players  dois players juntos: o Spotify ganha, o botão troca, vídeo pula 10 segundos
 #   extras   Google, nota, mensagens, fone, tela acesa, bateria
 #   atualiza instala a versão velha e deixa o app se atualizar, sem perder as permissões
 P=io.github.caranguejonabarra.ilha; mkdir -p fotos
@@ -16,7 +17,7 @@ toca() { xy=$(estado | grep "^ILHA $1 " | cut -d' ' -f3,4); [ -n "$xy" ] || erro
 folgado() { ! estado | grep APERTO || erro "tem coisa cortada ou sobreposta em $1"; }
 log() { for i in $(seq 10); do adb logcat -d | grep -qE "$1" && return; sleep .5; done; erro "nao chegou $1"; }
 adb shell settings put global hide_error_dialogs 1
-if [ "$1" = musica ] || [ "$1" = extras ]; then adb shell cmd overlay enable com.android.internal.display.cutout.emulation.tall; adb shell wm size 720x1600; adb shell wm density 300; adb shell settings put system font_scale 1.3; sleep 4; fi
+if [ "$1" = musica ] || [ "$1" = extras ] || [ "$1" = players ]; then adb shell cmd overlay enable com.android.internal.display.cutout.emulation.tall; adb shell wm size 720x1600; adb shell wm density 300; adb shell settings put system font_scale 1.3; sleep 4; fi
 adb install -r ilha.apk && adb install -r tocador.apk || exit 1
 adb shell dumpsys battery unplug
 versao() { adb shell dumpsys package $P | grep -oE "versionCode=[0-9]+" | head -1 | cut -d= -f2; }
@@ -73,6 +74,16 @@ confere "estado=0 "; foto 16-bloqueio $T; sleep 3; estado | grep -q "estado=0 " 
 for i in $(seq 75); do estado | grep -q "alarme=true" && break; sleep 1; done; confere "estado=4 .*alarme=true"; sleep 1; foto 17-acabou-bloqueado $T
 toca para; confere "estado=0 .*alarme=false"
 adb shell input keyevent 224; adb shell wm dismiss-keyguard; sleep 2; adb shell input text 1234; adb shell input keyevent 66; confere "estado=1 "; foto 18-desbloqueado $T
+elif [ "$1" = players ]; then
+adb install -r spotify.apk; S=com.spotify.music
+adb shell am start -W -n teste.tocador/.Toca; confere "estado=2 musica=Mar.*player=teste.tocador"
+adb shell am start -W -n $S/teste.tocador.Toca; confere "musica=Concha.*player=$S"
+toca pilula; toca tocar; confere "player=teste.tocador"; sleep 1; foto 40-dois-players; folgado "dois players"
+toca outro; confere "tocando=false.*player=$S"; toca tocar; confere "tocando=true.*player=$S" # voltou a tocar: prioridade dele
+toca outro; confere "player=teste.tocador"; toca outro; confere "player=$S"; toca tocar; confere "tocando=false"; toca outro; confere "player=teste.tocador"
+adb shell input tap 360 1500; adb shell am start -W -n teste.tocador/.Toca --ez video true; confere "estado=2 musica=V.deo.*player=teste.tocador"; sleep 1; foto 41-video-fechada
+toca pilula; sleep 1; foto 42-video; folgado video; toca proxima; log "Tocador *: foi para [78]"; toca anterior; log "Tocador *: foi para [56]"
+adb shell am start -W -n $S/teste.tocador.Toca; adb shell am force-stop teste.tocador; confere "player=$S"
 elif [ "$1" = extras ]; then
 L=110; lado() { adb shell input swipe $1 $L $2 $L 150; sleep 1; }
 adb shell cmd notification allow_listener $P/$P.Avisos; sleep 2
@@ -89,7 +100,7 @@ adb shell input keyevent 3; sleep 1; toca pilula; for i in 1 2 3; do lado 550 15
 adb shell dumpsys window | grep mCurrentFocus | grep -qi permission || erro "nao pediu o microfone"
 adb shell input keyevent 3; adb shell pm grant $P android.permission.RECORD_AUDIO; sleep 1; confere "estado="; toca pilula; for i in 1 2 3; do lado 550 150; done; confere "pagina=3"
 toca microfone; foto 30-ouvindo; echo "::notice::microfone: $(estado | grep -o 'ouve=[a-z]*') $(adb logcat -d | grep -o 'voz: .*' | tail -2 | tr '\n' ' ')"; folgado perguntas; adb shell input tap 360 1500; confere "estado=2 .*ouve=false"
-adb shell settings put global ilha_voz "'Claude, que peixe tem nome de rei?'"; toca pilula; for i in 1 2 3; do lado 550 150; done; toca microfone; log "START.*claude.ai/new"; confere "estado=2 "
+adb shell settings put global ilha_voz "'Claude, que peixe tem nome de rei?'"; toca pilula; for i in 1 2 3; do lado 550 150; done; toca microfone; log "START.*claude.ai"; confere "estado=2 "
 adb shell settings put global ilha_voz "'ondas grandes'"; adb shell input keyevent 3; sleep 1; toca pilula; for i in 1 2 3; do lado 550 150; done; toca microfone; confere "estado=4 .*busca=13"; sleep 1; foto 31-escolhe; adb shell input tap 360 1500; confere "estado=2 "
 adb shell input keyevent 3; sleep 1; toca pilula; for i in 1 2 3 4; do lado 550 150; done; confere "pagina=4"; toca nota; confere "escreve=true"; sleep 2; adb shell input text "comprar%spao"; confere "nota=11 "; sleep 1; foto 24-nota $T
 adb shell input tap 360 800; confere "estado=2 .*escreve=false" # tocar fora fecha, mesmo digitando

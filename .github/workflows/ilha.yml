@@ -16,14 +16,15 @@ jobs:
           VERSAO=${{ github.run_number }} gradle -p ilha :app:assembleRelease :tocador:assembleDebug --no-daemon
           cp ilha/app/build/outputs/apk/release/app-release.apk ilha.apk
           VERSAO=$((${{ github.run_number }} + 1)) gradle -p ilha :app:assembleRelease --no-daemon && cp ilha/app/build/outputs/apk/release/app-release.apk ilha-nova.apk # só para testar a atualização
-          cp ilha/tocador/build/outputs/apk/debug/tocador-debug.apk tocador.apk
+          cp ilha/tocador/build/outputs/apk/outro/debug/tocador-outro-debug.apk tocador.apk
+          cp ilha/tocador/build/outputs/apk/spotify/debug/tocador-spotify-debug.apk spotify.apk
       - uses: actions/upload-artifact@v4
         with: { name: ilha-sem-assinatura, path: '*.apk' }
   testar:
     needs: montar
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    strategy: { fail-fast: false, matrix: { parte: [musica, timer, bloqueio, extras, atualiza] } }
+    strategy: { fail-fast: false, matrix: { parte: [musica, players, timer, bloqueio, extras, atualiza] } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4

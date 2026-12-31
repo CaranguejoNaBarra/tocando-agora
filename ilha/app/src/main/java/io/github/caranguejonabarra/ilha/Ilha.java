@@ -56,6 +56,7 @@ class Ilha extends FrameLayout {
         clique(R.id.anterior, s.musica::anterior);
         clique(R.id.tocar, s.musica::alterna);
         clique(R.id.proxima, s.musica::proxima);
+        clique(R.id.outro, s.musica::troca);
         for (int i = 0; i < ids.length; i++) { int m = minutos[i]; clique(ids[i], () -> { s.tempo.comeca(m); s.fecha(); }); }
         clique(R.id.mais, () -> { s.tempo.mais(); s.atualiza(); });
         clique(R.id.segura, () -> { s.tempo.alterna(); s.atualiza(); });
@@ -346,7 +347,8 @@ class Ilha extends FrameLayout {
                 foto.setAlpha(a);
                 c.drawBitmap(capaPronta, esq, y - lado / 2, foto);
             } else {
-                android.graphics.drawable.Drawable n = getContext().getDrawable(R.drawable.nota);
+                android.graphics.drawable.Drawable n = s.musica.icone();
+                if (n == null) n = getContext().getDrawable(R.drawable.nota);
                 n.setBounds((int) esq, (int) (y - lado / 2), (int) (esq + lado), (int) (y + lado / 2));
                 n.setAlpha(a);
                 n.draw(c);
@@ -426,7 +428,19 @@ class Ilha extends FrameLayout {
         texto(R.id.artista, m.tem() ? m.artista : "O play continua de onde parou");
         mostra(R.id.artista, !m.tem() || !m.artista.isEmpty());
         ImageView c = painel.findViewById(R.id.capa);
-        if (m.capa != null) { c.setScaleType(ImageView.ScaleType.CENTER_CROP); c.setImageBitmap(m.capa); } else { c.setScaleType(ImageView.ScaleType.CENTER); c.setImageResource(R.drawable.nota); }
+        if (m.capa != null) { c.setScaleType(ImageView.ScaleType.CENTER_CROP); c.setImageBitmap(m.capa); } else if (m.icone() != null) { c.setScaleType(ImageView.ScaleType.CENTER_INSIDE); c.setImageDrawable(m.icone()); } else { c.setScaleType(ImageView.ScaleType.CENTER); c.setImageResource(R.drawable.nota); }
+        // de que app vem; sem capa, o ícone já está no lugar dela
+        mostra(R.id.player, m.capa != null && m.icone() != null);
+        ((ImageView) painel.findViewById(R.id.player)).setImageDrawable(m.icone());
+        ImageButton o = painel.findViewById(R.id.outro);
+        o.setImageDrawable(m.iconeOutro());
+        o.setContentDescription("Trocar para " + m.nomeOutro());
+        mostra(R.id.outro, m.iconeOutro() != null);
+        boolean pula = m.pula();
+        ((ImageButton) painel.findViewById(R.id.anterior)).setImageResource(pula ? R.drawable.menos10 : R.drawable.anterior);
+        ((ImageButton) painel.findViewById(R.id.proxima)).setImageResource(pula ? R.drawable.mais10 : R.drawable.proxima);
+        painel.findViewById(R.id.anterior).setContentDescription(pula ? "Voltar 10 segundos" : "Música anterior");
+        painel.findViewById(R.id.proxima).setContentDescription(pula ? "Avançar 10 segundos" : "Próxima música");
         botao(R.id.tocar, m.tocando(), "Pausar", "Tocar");
         mostra(R.id.linha, m.duracao > 0 && m.tem());
         onda.mostra(m.cor, m.tocando());
@@ -512,12 +526,12 @@ class Ilha extends FrameLayout {
     private int telaLarga() { return getWidth(); }
     /** Para o teste automático: em que pé está e onde ficam os botões. */
     void conta(java.io.PrintWriter p) {
-        p.println("ILHA estado=" + estado + " musica=" + s.musica.nome + " tocando=" + s.musica.tocando() + " timer=" + (s.tempo.tem() ? s.tempo.falta() / 1000 : -1) + " alarme=" + s.tocandoAlarme() + " carga=" + s.carga + " crono=" + (s.crono.tem() ? s.crono.passou() / 1000 : -1) + " lanterna=" + s.acesaLanterna + " aviso=" + s.avisoTipo + " acesa=" + s.telaAcesa() + " escreve=" + s.escreve + " ouve=" + voz.ouvindo() + " busca=" + busca.length() + " nota=" + nota.length() + " recados=" + Avisos.lista.size());
+        p.println("ILHA estado=" + estado + " musica=" + s.musica.nome + " tocando=" + s.musica.tocando() + " timer=" + (s.tempo.tem() ? s.tempo.falta() / 1000 : -1) + " alarme=" + s.tocandoAlarme() + " carga=" + s.carga + " crono=" + (s.crono.tem() ? s.crono.passou() / 1000 : -1) + " lanterna=" + s.acesaLanterna + " aviso=" + s.avisoTipo + " acesa=" + s.telaAcesa() + " escreve=" + s.escreve + " ouve=" + voz.ouvindo() + " busca=" + busca.length() + " nota=" + nota.length() + " recados=" + Avisos.lista.size() + " player=" + s.musica.player());
         p.println("ILHA pilula " + (int) meio + " " + (int) (topo + altura / 2) + " tamanho " + (int) w + "x" + (int) h);
         if (estado == ABERTA) aperto(painel, p);
         p.println("ILHA pagina=" + paginas.atual());
         int[] o = new int[2];
-        for (int id : new int[]{R.id.tocar, R.id.proxima, R.id.anterior, R.id.m1, R.id.m5, R.id.mais, R.id.segura, R.id.cancela, R.id.para, R.id.lanterna, R.id.print, R.id.bloquear, R.id.cronometro, R.id.crono_segura, R.id.crono_zera, R.id.versao, R.id.extra1, R.id.extra2, R.id.ajustar, R.id.acesa, R.id.rede, R.id.busca, R.id.pesquisar, R.id.claude, R.id.microfone, R.id.nota, R.id.copiar, R.id.limpar, R.id.recados, R.id.fone}) {
+        for (int id : new int[]{R.id.tocar, R.id.proxima, R.id.anterior, R.id.m1, R.id.m5, R.id.mais, R.id.segura, R.id.cancela, R.id.para, R.id.lanterna, R.id.print, R.id.bloquear, R.id.cronometro, R.id.crono_segura, R.id.crono_zera, R.id.versao, R.id.extra1, R.id.extra2, R.id.outro, R.id.ajustar, R.id.acesa, R.id.rede, R.id.busca, R.id.pesquisar, R.id.claude, R.id.microfone, R.id.nota, R.id.copiar, R.id.limpar, R.id.recados, R.id.fone}) {
             View v = painel.findViewById(id);
             v.getLocationOnScreen(o);
             if (v.isShown() && o[0] >= 0 && o[0] < telaLarga()) p.println("ILHA " + getResources().getResourceEntryName(id) + " " + (o[0] + v.getWidth() / 2) + " " + (o[1] + v.getHeight() / 2));

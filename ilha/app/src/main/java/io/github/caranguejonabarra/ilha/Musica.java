@@ -12,6 +12,7 @@ import java.util.*;
 
 /** Acompanha o que está tocando em qualquer app que use os controles de mídia do Android. */
 class Musica {
+    private static final String SPOTIFY = "com.spotify.music";
     private static final long GUARDA = 600000; // pausada fica enquanto o player existir; se ele fechar, ainda fica dez minutos
     private final Context c;
     private final Runnable mudou;
@@ -19,6 +20,9 @@ class Musica {
     private final MediaSessionManager m;
     private final List<MediaController> todos = new ArrayList<>();
     private MediaController atual;
+    private MediaSession.Token escolhida; // a pessoa trocou de player no botão
+    private final Set<MediaSession.Token> tocavam = new HashSet<>();
+    private final Map<String, android.graphics.drawable.Drawable> icones = new HashMap<>();
     private boolean ligada;
     private long fechou;
     private boolean orfa; // o player fechou, mas a última música continua à mostra
@@ -68,21 +72,52 @@ class Musica {
         for (String k : chaves) { CharSequence t = d.getText(k); if (t != null && t.length() > 0) return t.toString(); }
         return "";
     }
-    private static boolean temNome(MediaController x) {
-        MediaMetadata d = x.getMetadata();
-        return d != null && !texto(d, MediaMetadata.METADATA_KEY_TITLE, MediaMetadata.METADATA_KEY_DISPLAY_TITLE).isEmpty();
+    private static String titulo(MediaController x) { MediaMetadata d = x.getMetadata(); return d == null ? "" : texto(d, MediaMetadata.METADATA_KEY_TITLE, MediaMetadata.METADATA_KEY_DISPLAY_TITLE); }
+    private static boolean pausado(MediaController x) { PlaybackState s = x.getPlaybackState(); return s != null && s.getState() == PlaybackState.STATE_PAUSED && !titulo(x).isEmpty(); }
+    private static boolean mesmo(MediaController a, MediaController b) { return a != null && b != null && a.getSessionToken().equals(b.getSessionToken()); }
+    private String app(String p) { try { return c.getPackageManager().getApplicationLabel(c.getPackageManager().getApplicationInfo(p, 0)).toString(); } catch (Exception e) { return "Mídia"; } }
+    private android.graphics.drawable.Drawable icone(MediaController x) {
+        if (x == null) return null;
+        android.graphics.drawable.Drawable d = icones.computeIfAbsent(x.getPackageName(), p -> { try { return c.getPackageManager().getApplicationIcon(p); } catch (Exception e) { return null; } });
+        return d == null || d.getConstantState() == null ? d : d.getConstantState().newDrawable().mutate(); // cada lugar da tela com a sua cópia, senão um muda o tamanho do outro
     }
+    /** O app que está na ilha. */
+    android.graphics.drawable.Drawable icone() { return icone(atual); }
+    String player() { return atual == null ? null : atual.getPackageName(); }
 
-    /** Quem está tocando ganha; se ninguém toca, fica a última música. */
+    /** O próximo player da fila, tocando ou pausado, para o botão de trocar. */
+    private MediaController outro() {
+        List<MediaController> l = new ArrayList<>();
+        for (MediaController x : todos) if (toca(x) || pausado(x) || mesmo(x, atual)) l.add(x);
+        int i = 0;
+        while (i < l.size() && !mesmo(l.get(i), atual)) i++;
+        if (l.size() < 2 && i < l.size()) return null;
+        return l.isEmpty() ? null : l.get((i + 1) % l.size());
+    }
+    android.graphics.drawable.Drawable iconeOutro() { return icone(outro()); }
+    String nomeOutro() { MediaController x = outro(); return x == null ? "" : app(x.getPackageName()); }
+    void troca() { MediaController x = outro(); if (x != null) { escolhida = x.getSessionToken(); escolhe(); } }
+
+    /** O Spotify tocando ganha de todos; depois quem mais estiver tocando; se ninguém toca, fica o último. A troca feita no botão vale até outro player começar. */
     private void escolhe() {
         h.removeCallbacks(venceu);
         MediaController novo = null;
-        for (MediaController x : todos) if (toca(x) && temNome(x)) {
+        Set<MediaSession.Token> tocam = new HashSet<>();
+        for (MediaController x : todos) if (toca(x)) {
+            tocam.add(x.getSessionToken());
+            if (!tocavam.contains(x.getSessionToken()) && !x.getSessionToken().equals(escolhida)) escolhida = null;
             // se dois tocam juntos, fica no que já estava
-            if (novo == null || (atual != null && x.getSessionToken().equals(atual.getSessionToken()))) novo = x;
+            if (novo == null || x.getPackageName().equals(SPOTIFY) || (mesmo(x, atual) && !novo.getPackageName().equals(SPOTIFY))) novo = x;
+        }
+        tocavam.clear();
+        tocavam.addAll(tocam);
+        if (escolhida != null) {
+            MediaController e = null;
+            for (MediaController x : todos) if (x.getSessionToken().equals(escolhida)) e = x;
+            if (e == null) escolhida = null; else novo = e;
         }
         if (novo == null && atual != null) {
-            for (MediaController x : todos) if (x.getSessionToken().equals(atual.getSessionToken()) && temNome(x)) novo = x;
+            for (MediaController x : todos) if (mesmo(x, atual)) novo = x;
             if (novo == null) {
                 if (!orfa) { orfa = true; fechou = SystemClock.elapsedRealtime(); }
                 long resta = fechou + GUARDA - SystemClock.elapsedRealtime();
@@ -94,7 +129,9 @@ class Musica {
         if (novo == null) { nome = artista = null; origem = capa = null; cor = Color.WHITE; }
         else {
             MediaMetadata d = novo.getMetadata();
-            nome = texto(d, MediaMetadata.METADATA_KEY_TITLE, MediaMetadata.METADATA_KEY_DISPLAY_TITLE);
+            if (d == null) d = new MediaMetadata.Builder().build();
+            nome = titulo(novo);
+            if (nome.isEmpty()) nome = app(novo.getPackageName()); // vídeo de site, por exemplo, pode vir sem nome
             artista = texto(d, MediaMetadata.METADATA_KEY_ARTIST, MediaMetadata.METADATA_KEY_ALBUM_ARTIST, MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE);
             duracao = d.getLong(MediaMetadata.METADATA_KEY_DURATION);
             Bitmap b = d.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
@@ -154,8 +191,11 @@ class Musica {
         return Math.max(0, duracao > 0 ? Math.min(p, duracao) : p);
     }
     void alterna() { if (!tecla(android.view.KeyEvent.KEYCODE_MEDIA_PLAY)) { if (tocando()) atual.getTransportControls().pause(); else atual.getTransportControls().play(); } }
-    void proxima() { if (!tecla(android.view.KeyEvent.KEYCODE_MEDIA_NEXT)) atual.getTransportControls().skipToNext(); }
-    void anterior() { if (!tecla(android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS)) atual.getTransportControls().skipToPrevious(); }
+    private boolean faz(long acao) { PlaybackState s = atual == null || orfa ? null : atual.getPlaybackState(); return s != null && (s.getActions() & acao) != 0; }
+    /** Vídeo e podcast costumam não ter faixa seguinte: aí os botões pulam dez segundos. */
+    boolean pula() { return !faz(PlaybackState.ACTION_SKIP_TO_NEXT) && !faz(PlaybackState.ACTION_SKIP_TO_PREVIOUS) && faz(PlaybackState.ACTION_SEEK_TO); }
+    void proxima() { if (pula()) { vai(duracao > 0 ? Math.min(duracao, posicao() + 10000) : posicao() + 10000); return; } if (!tecla(android.view.KeyEvent.KEYCODE_MEDIA_NEXT)) atual.getTransportControls().skipToNext(); }
+    void anterior() { if (pula()) { vai(Math.max(0, posicao() - 10000)); return; } if (!tecla(android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS)) atual.getTransportControls().skipToPrevious(); }
     void vai(long p) { if (atual != null) atual.getTransportControls().seekTo(p); }
 
     void abre() {
