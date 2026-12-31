@@ -70,7 +70,9 @@ for n in re.findall(r'<node [^>]*>',open('u.xml',encoding='utf-8').read()):
     if re.search(r'text=\"(%s)\"'%sys.argv[1],n):
         a,b,c,d=map(int,re.search(r'bounds=\"\[(\d+),(\d+)\]\[(\d+),(\d+)\]',n).groups()); print((a+c)//2,(b+d)//2); break" "$1")
   [ -n "$xy" ] && { sleep 3; adb shell input tap $xy; return; }; [ -n "$2" ] && [ "$(versao)" != "$A" ] && return; sleep 1; done; erro "nao achei o botao $1"; }
-echo "::notice::area parada: $(adb shell dumpsys input | grep Ilha | grep -oE "touchableRegion=[^ ]*( |,)?[^ ]*" | head -2 | tr "\n" " ")"; foto 13-tem-versao $T; botao Atualizar; sleep 2; foto 14-confirma $T; botao "Update|Install" talvez
+echo "::notice::area parada: $(adb shell dumpsys input | grep Ilha | grep -oE "touchableRegion=[^ ]*( |,)?[^ ]*" | head -2 | tr "\n" " ")"; foto 13-tem-versao $T; tela() { adb shell dumpsys activity $P/.Tela | grep -o "TELA .*" | tr -d "\r"; }
+for i in $(seq 20); do tela | grep -q "estado=2" && break; sleep 1; done; tela | grep -q "estado=2" || erro "nao viu a versao nova: $(tela)"
+adb shell input tap $(tela | cut -d' ' -f3,4); sleep 4; echo "::notice::depois do toque: $(tela)"; foto 14-confirma $T; botao "Update|Install" talvez
 for i in $(seq 30); do [ "$(versao)" = $((A + 1)) ] && break; sleep 1; done; [ "$(versao)" = $((A + 1)) ] || erro "nao atualizou, ficou na $(versao)"
 confere "estado=1 " # voltou sozinha, com a acessibilidade ainda ligada
 adb shell cmd notification get_approved_assistant > /dev/null; adb shell settings get secure enabled_notification_listeners | grep -q $P || erro "perdeu o acesso a musica"

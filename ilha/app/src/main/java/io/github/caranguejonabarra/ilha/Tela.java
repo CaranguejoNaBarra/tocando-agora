@@ -85,6 +85,13 @@ public class Tela extends Activity {
         if (!Boolean.valueOf(tem).equals(bt.getTag())) { bt.setTag(tem); bt.setBackgroundResource(tem ? R.drawable.amarelo : R.drawable.contorno); bt.setTextColor(getColor(tem ? R.color.noite : R.color.tinta)); }
         findViewById(R.id.atualizar).setEnabled(Atualiza.estado != Atualiza.PROCURANDO && Atualiza.estado != Atualiza.BAIXANDO);
     }
+    /** Para o teste automático: onde está o botão de atualizar. O uiautomator desligaria a ilha e mudaria a tela. */
+    @Override public void dump(String prefixo, java.io.FileDescriptor f, java.io.PrintWriter w, String[] a) {
+        View b = findViewById(R.id.atualizar);
+        int[] o = new int[2];
+        b.getLocationOnScreen(o);
+        w.println("TELA atualizar " + (o[0] + b.getWidth() / 2) + " " + (o[1] + b.getHeight() / 2) + " estado=" + Atualiza.estado);
+    }
     private int sozinha;
     private void texto(int id, String t) { TextView v = findViewById(id); if (!t.contentEquals(v.getText())) v.setText(t); }
     private void mostra(int id, boolean v) { findViewById(id).setVisibility(v ? View.VISIBLE : View.GONE); }
