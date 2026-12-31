@@ -79,8 +79,8 @@ adb shell cmd notification allow_listener $P/$P.Avisos; sleep 2
 adb shell settings put global ilha_fone "'Galaxy Buds2 Pro'"; adb shell am start -W -n teste.tocador/.Toca; confere "estado=2 musica=Mar"
 toca pilula; confere "pagina=0"; sleep 1; estado | grep -q "ILHA fone" || erro "o fone nao apareceu"; foto 20-fone; folgado fone
 lado 550 150; confere "pagina=1"; estado | grep -q "ILHA fone" && erro "o fone so devia aparecer na musica"
-lado 550 150; confere "pagina=2"; toca acesa; confere "acesa=true"; adb shell dumpsys power | grep -q "ilha:acesa" || erro "nao segurou a tela"; sleep 2; foto 21-atalhos; folgado atalhos
-toca acesa; confere "acesa=false"; adb shell dumpsys power | grep -q "ilha:acesa" && erro "nao soltou a tela"
+lado 550 150; confere "pagina=2"; toca acesa; confere "acesa=true"; adb shell dumpsys power | grep -qE "SCREEN_BRIGHT_WAKE_LOCK +.ilha:acesa" || erro "nao segurou a tela"; sleep 2; foto 21-atalhos; folgado atalhos
+toca acesa; confere "acesa=false"; adb shell dumpsys power | grep -qE "SCREEN_BRIGHT_WAKE_LOCK +.ilha:acesa" && erro "nao soltou a tela"
 lado 550 150; confere "pagina=3"; folgado google; toca busca; confere "escreve=true"; sleep 2; foto 22-google $T; adb shell dumpsys input_method | grep -q "mInputShown=true" || erro "o teclado nao abriu"
 adb shell input text ondas; sleep 10; estado | grep -q "estado=4 .*escreve=true" || erro "fechou enquanto digitava"
 adb shell input keyevent 66; log "act=android.intent.action.WEB_SEARCH"; confere "estado=2 .*escreve=false"; sleep 4; foto 23-pesquisou $T

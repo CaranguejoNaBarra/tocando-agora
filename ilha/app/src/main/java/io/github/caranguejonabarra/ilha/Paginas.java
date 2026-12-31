@@ -58,7 +58,17 @@ public class Paginas extends ViewGroup {
         if (v != null) v.addMovement(e);
         float dx = Math.abs(e.getRawX() - x0), dy = Math.abs(e.getRawY() - y0);
         if (e.getActionMasked() == MotionEvent.ACTION_MOVE && dx > 10 * dp && dx > dy) return leva = true;
+        // com o celular engasgado o dedo pode subir sem nenhum movimento no meio; o arrasto vale mesmo assim
+        if (e.getActionMasked() == MotionEvent.ACTION_UP && dx > getWidth() * .3f && dx > dy) { solta(e); return true; }
         return false;
+    }
+    private void solta(MotionEvent e) {
+        float dx = e.getRawX() - x0, rapidez = 0;
+        leva = false;
+        if (v != null) { v.computeCurrentVelocity(1000); rapidez = v.getXVelocity(); }
+        int i = Math.round(pos0);
+        if (e.getActionMasked() == MotionEvent.ACTION_UP && (Math.abs(dx) > getWidth() * .3f || (Math.abs(rapidez) > 350 * dp && rapidez * dx > 0))) i += dx < 0 ? 1 : -1;
+        vai(i, true);
     }
     @Override public boolean onTouchEvent(MotionEvent e) {
         if (v != null) v.addMovement(e);
@@ -72,13 +82,7 @@ public class Paginas extends ViewGroup {
                 poe(p < 0 ? p / 3 : p > fim ? fim + (p - fim) / 3 : p); // resiste nas pontas
             }
             case MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                if (!leva) break;
-                leva = false;
-                float rapidez = 0;
-                if (v != null) { v.computeCurrentVelocity(1000); rapidez = v.getXVelocity(); }
-                int i = Math.round(pos0);
-                if (e.getActionMasked() == MotionEvent.ACTION_UP && (Math.abs(dx) > getWidth() * .3f || (Math.abs(rapidez) > 350 * dp && rapidez * dx > 0))) i += dx < 0 ? 1 : -1;
-                vai(i, true);
+                if (leva || (Math.abs(dx) > getWidth() * .3f && Math.abs(dx) > Math.abs(e.getRawY() - y0))) solta(e);
             }
         }
         return true;
