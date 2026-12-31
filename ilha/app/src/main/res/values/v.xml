@@ -1,7 +1,7 @@
 <resources>
     <string name="pergunte">Pergunte ou pesquise</string>
     <string name="resumo">Desenha a ilha no topo da tela</string>
-    <string name="descricao">Mostra música, timer e carregamento numa pílula em volta da câmera. A Ilha usa esta permissão para desenhar por cima da barra de status e para os botões de print e de bloquear a tela. Ela não lê o que está na sua tela nem o que você digita. A internet só é usada para procurar versão nova.</string>
+    <string name="descricao">Mostra música, timer e carregamento numa pílula em volta da câmera. A Ilha usa esta permissão para desenhar por cima da barra de status e para os botões de print e de bloquear a tela. Ela não lê o que está na sua tela nem o que você digita. A internet é usada para procurar versão nova e, se você quiser, para mandar suas perguntas ao Claude.</string>
     <color name="sol">#ffc629</color><color name="noite">#1c1420</color>
     <color name="fundo_icone">#1799a5</color><color name="cinza">#a8a8b0</color><color name="botao">#26262b</color>
     <color name="areia">#000000</color><color name="papel">#141416</color><color name="tinta">#ffffff</color><color name="apagado">#b4b4bc</color><color name="ceu">#000000</color><color name="astro">#ffc629</color><color name="destaque">#ffc629</color>

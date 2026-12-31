@@ -37,6 +37,23 @@ public class Tela extends Activity {
         chave(R.id.com_carga, "com_carga");
         chave(R.id.com_bateria, "com_bateria");
         chave(R.id.com_mensagem, "com_mensagem");
+        chave(R.id.com_voz, "com_voz");
+        findViewById(R.id.cria_chave).setOnClickListener(v -> abre(new Intent(Intent.ACTION_VIEW, Uri.parse("https://platform.claude.com/keys/api-keys"))));
+        findViewById(R.id.tira_chave).setOnClickListener(v -> { Chat.guarda(this, ""); aviso = ""; confere(); });
+        findViewById(R.id.salva_chave).setOnClickListener(v -> {
+            EditText e = findViewById(R.id.chave);
+            String k = e.getText().toString().trim();
+            if (!k.matches("sk-ant-[A-Za-z0-9_-]{8,}")) { aviso = "Isso não parece uma chave do Claude. Ela começa com sk-ant."; confere(); return; }
+            aviso = "Conferindo a chave…";
+            v.setEnabled(false);
+            confere();
+            Chat.confere(getApplicationContext(), k, erro -> {
+                v.setEnabled(true);
+                if (erro == null) { Chat.guarda(getApplicationContext(), k); e.setText(""); getSystemService(android.view.inputmethod.InputMethodManager.class).hideSoftInputFromWindow(e.getWindowToken(), 0); }
+                aviso = erro == null ? "" : erro;
+                confere();
+            });
+        });
         findViewById(R.id.atualizar).setOnClickListener(v -> { if (Atualiza.estado == Atualiza.TEM || (Atualiza.estado == Atualiza.FALHOU && Atualiza.nova > 0)) Atualiza.instala(this); else Atualiza.procura(this, true); confere(); });
     }
     private void acesso(Class<?> c) {
@@ -75,7 +92,13 @@ public class Tela extends Activity {
     @Override protected void onResume() { super.onResume(); Atualiza.procura(this, false); olha.run(); }
     @Override protected void onPause() { h.removeCallbacks(olha); super.onPause(); }
 
+    private String aviso = "";
     private void confere() {
+        boolean tem = Chat.guardada(this);
+        texto(R.id.claude_explica, !aviso.isEmpty() ? aviso : tem ? "Ligado. Fale com o microfone da ilha: ele responde ali mesmo e ela fecha no fim. As perguntas gastam o crédito da sua chave."
+            : "Opcional. Ele responde curto e em voz alta, sem abrir o app. Precisa de uma chave da conta de desenvolvedor do Claude, que é paga à parte. Ela fica só neste celular. Sem chave, a pergunta abre o app do Claude.");
+        for (int id : new int[]{R.id.chave, R.id.salva_chave, R.id.cria_chave}) mostra(id, !tem);
+        for (int id : new int[]{R.id.com_voz, R.id.tira_chave}) mostra(id, tem);
         boolean ilha = Servico.eu != null;
         boolean musica = getSystemService(NotificationManager.class).isNotificationListenerAccessGranted(new ComponentName(this, Ouvinte.class));
         mostra(R.id.passo1, !ilha);
@@ -103,8 +126,8 @@ public class Tela extends Activity {
         texto(R.id.nova_texto, d);
         texto(R.id.atualizar, b);
         Button bt = findViewById(R.id.atualizar);
-        boolean tem = Atualiza.estado == Atualiza.TEM; // com versão nova, o botão chama atenção
-        if (!Boolean.valueOf(tem).equals(bt.getTag())) { bt.setTag(tem); bt.setBackgroundResource(tem ? R.drawable.amarelo : R.drawable.contorno); bt.setTextColor(getColor(tem ? R.color.noite : R.color.tinta)); }
+        boolean saiu = Atualiza.estado == Atualiza.TEM; // com versão nova, o botão chama atenção
+        if (!Boolean.valueOf(saiu).equals(bt.getTag())) { bt.setTag(saiu); bt.setBackgroundResource(saiu ? R.drawable.amarelo : R.drawable.contorno); bt.setTextColor(getColor(saiu ? R.color.noite : R.color.tinta)); }
         findViewById(R.id.atualizar).setEnabled(Atualiza.estado != Atualiza.PROCURANDO && Atualiza.estado != Atualiza.BAIXANDO);
     }
     /** Para o teste automático: onde está o botão de atualizar. O uiautomator desligaria a ilha e mudaria a tela. */
@@ -113,6 +136,8 @@ public class Tela extends Activity {
         int[] o = new int[2];
         b.getLocationOnScreen(o);
         w.println("TELA atualizar " + (o[0] + b.getWidth() / 2) + " " + (o[1] + b.getHeight() / 2) + " estado=" + Atualiza.estado);
+        for (int id : new int[]{R.id.chave, R.id.salva_chave, R.id.tira_chave}) { View v = findViewById(id); v.getLocationOnScreen(o); if (v.isShown()) w.println("CAMPO " + getResources().getResourceEntryName(id) + " " + (o[0] + v.getWidth() / 2) + " " + (o[1] + v.getHeight() / 2)); }
+        w.println("CAMPO guardada=" + Chat.guardada(this));
     }
     private int sozinha;
     private void texto(int id, String t) { TextView v = findViewById(id); if (!t.contentEquals(v.getText())) v.setText(t); }

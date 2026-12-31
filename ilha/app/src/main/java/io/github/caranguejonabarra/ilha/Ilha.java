@@ -83,16 +83,18 @@ class Ilha extends FrameLayout {
         busca.setMaxLines(3);
         for (EditText e : new EditText[]{busca, nota}) e.setOnTouchListener((v, m) -> { if (m.getActionMasked() == MotionEvent.ACTION_UP) { campo = e; e.requestFocus(); s.teclado(true); mostraTeclado(); } return false; });
         clique(R.id.pesquisar, this::pesquisa);
-        clique(R.id.claude, () -> { String t = busca.getText().toString(); if (!t.isBlank()) { busca.setText(""); s.claude(t); } });
+        clique(R.id.claude, () -> { String t = busca.getText().toString(); if (!t.isBlank()) { if (!Chat.tem(s)) busca.setText(""); s.claude(t); } });
+        clique(R.id.resposta, () -> { String t = busca.getText().toString(); if (s.chat.ocupado() && !t.isBlank()) s.appClaude(t); });
         voz = new Voz(s, new Voz.Ouve() {
             @Override public void parcial(String t) { busca.setText(t); busca.setSelection(busca.length()); }
             @Override public void fim(String t) {
                 String[] q = Voz.quem(t);
                 ouviu();
                 parcial(q[1]);
+                if (q[0] == null && Chat.tem(s)) q[0] = "claude"; // com a chave, vai sozinho
                 if (q[0] == null) { s.adia(); return; } // sem chamar ninguém, a pessoa escolhe no botão
                 // dá tempo de ler o que ela entendeu
-                postDelayed(manda = () -> { manda = null; if (estado != ABERTA) return; busca.setText(""); if (q[0].equals("claude")) s.claude(q[1]); else s.pesquisa(q[1]); }, 900);
+                postDelayed(manda = () -> { manda = null; if (estado != ABERTA) return; if (q[0].equals("claude")) { if (!Chat.tem(s)) busca.setText(""); s.claude(q[1]); } else { busca.setText(""); s.pesquisa(q[1]); } }, Chat.tem(s) && q[0].equals("claude") ? 150 : 900);
             }
             @Override public void falhou(String porque) { ouviu(); busca.setText(""); busca.setHint(porque); s.adia(); }
             @Override public void altura(float a) { View v = painel.findViewById(R.id.microfone); v.setScaleX(1 + .12f * a); v.setScaleY(1 + .12f * a); }
@@ -100,6 +102,8 @@ class Ilha extends FrameLayout {
         clique(R.id.microfone, () -> {
             if (voz.ouvindo()) { calaVoz(); s.adia(); return; }
             if (!Voz.pode(s)) { s.pedeMicrofone(); return; }
+            s.chat.para();
+            s.atualiza();
             s.teclado(false);
             busca.setText("");
             busca.setHint("Ouvindo…");
@@ -412,6 +416,10 @@ class Ilha extends FrameLayout {
         mostra(R.id.acabou, toca);
         mostra(R.id.contando, s.crono.tem());
         mostra(R.id.cronometro, !s.crono.tem());
+        boolean fala = s.chat.ocupado();
+        if (fala) texto(R.id.resposta, s.chat.resposta);
+        if (!fala && painel.findViewById(R.id.resposta).getVisibility() == VISIBLE && !voz.ouvindo()) busca.setText("");
+        mostra(R.id.resposta, fala);
         mostra(R.id.versao, !toca && Atualiza.estado == Atualiza.TEM);
         botao(R.id.crono_segura, s.crono.anda(), "Pausar o cronômetro", "Continuar o cronômetro");
         painel.findViewById(R.id.lanterna).setActivated(s.acesaLanterna);
@@ -531,12 +539,12 @@ class Ilha extends FrameLayout {
     private int telaLarga() { return getWidth(); }
     /** Para o teste automático: em que pé está e onde ficam os botões. */
     void conta(java.io.PrintWriter p) {
-        p.println("ILHA estado=" + estado + " musica=" + s.musica.nome + " tocando=" + s.musica.tocando() + " timer=" + (s.tempo.tem() ? s.tempo.falta() / 1000 : -1) + " alarme=" + s.tocandoAlarme() + " carga=" + s.carga + " crono=" + (s.crono.tem() ? s.crono.passou() / 1000 : -1) + " lanterna=" + s.acesaLanterna + " aviso=" + s.avisoTipo + " acesa=" + s.telaAcesa() + " escreve=" + s.escreve + " ouve=" + voz.ouvindo() + " busca=" + busca.length() + " nota=" + nota.length() + " recados=" + Avisos.lista.size() + " player=" + s.musica.player() + " sinais=" + sinais.conta() + " escudo=" + s.escudo());
+        p.println("ILHA estado=" + estado + " musica=" + s.musica.nome + " tocando=" + s.musica.tocando() + " timer=" + (s.tempo.tem() ? s.tempo.falta() / 1000 : -1) + " alarme=" + s.tocandoAlarme() + " carga=" + s.carga + " crono=" + (s.crono.tem() ? s.crono.passou() / 1000 : -1) + " lanterna=" + s.acesaLanterna + " aviso=" + s.avisoTipo + " acesa=" + s.telaAcesa() + " escreve=" + s.escreve + " ouve=" + voz.ouvindo() + " busca=" + busca.length() + " nota=" + nota.length() + " recados=" + Avisos.lista.size() + " player=" + s.musica.player() + " sinais=" + sinais.conta() + " escudo=" + s.escudo() + " chat=" + s.chat.estado() + " falou=" + s.chat.falou());
         p.println("ILHA pilula " + (int) meio + " " + (int) (topo + altura / 2) + " tamanho " + (int) w + "x" + (int) h);
         if (estado == ABERTA) aperto(painel, p);
         p.println("ILHA pagina=" + paginas.atual());
         int[] o = new int[2];
-        for (int id : new int[]{R.id.tocar, R.id.proxima, R.id.anterior, R.id.m1, R.id.m5, R.id.mais, R.id.segura, R.id.cancela, R.id.para, R.id.lanterna, R.id.print, R.id.bloquear, R.id.cronometro, R.id.crono_segura, R.id.crono_zera, R.id.versao, R.id.extra1, R.id.extra2, R.id.outro, R.id.ajustar, R.id.acesa, R.id.rede, R.id.busca, R.id.pesquisar, R.id.claude, R.id.microfone, R.id.nota, R.id.copiar, R.id.limpar, R.id.recados, R.id.fone}) {
+        for (int id : new int[]{R.id.tocar, R.id.proxima, R.id.anterior, R.id.m1, R.id.m5, R.id.mais, R.id.segura, R.id.cancela, R.id.para, R.id.lanterna, R.id.print, R.id.bloquear, R.id.cronometro, R.id.crono_segura, R.id.crono_zera, R.id.versao, R.id.extra1, R.id.extra2, R.id.outro, R.id.ajustar, R.id.acesa, R.id.rede, R.id.busca, R.id.pesquisar, R.id.claude, R.id.microfone, R.id.nota, R.id.copiar, R.id.limpar, R.id.recados, R.id.fone, R.id.resposta}) {
             View v = painel.findViewById(id);
             v.getLocationOnScreen(o);
             if (v.isShown() && o[0] >= 0 && o[0] < telaLarga()) p.println("ILHA " + getResources().getResourceEntryName(id) + " " + (o[0] + v.getWidth() / 2) + " " + (o[1] + v.getHeight() / 2));

@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- INTERNET só para procurar e baixar versão nova (Atualiza.java). O nome do pacote, dos serviços e a chave de assinatura
+    <!-- INTERNET para procurar e baixar versão nova (Atualiza.java) e para as perguntas ao Claude (Chat.java). O nome do pacote, dos serviços e a chave de assinatura
          não podem mudar: é o que faz a atualização manter as permissões. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- para desenhar o ícone do Wi-Fi na ilha aberta -->
@@ -11,7 +11,7 @@
     <uses-permission android:name="android.permission.VIBRATE"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
-    <queries><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent><intent><action android:name="android.speech.RecognitionService"/></intent></queries>
+    <queries><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent><intent><action android:name="android.speech.RecognitionService"/></intent><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries>
     <application android:label="Ilha" android:icon="@mipmap/icone" android:theme="@style/Tema" android:allowBackup="false" android:networkSecurityConfig="@xml/rede">
         <activity android:name=".Tela" android:exported="true" android:launchMode="singleTask" android:screenOrientation="portrait">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>

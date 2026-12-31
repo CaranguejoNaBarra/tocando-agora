@@ -113,6 +113,13 @@ adb shell dumpsys window | grep mCurrentFocus | grep -qi permission || erro "nao
 adb shell input keyevent 3; adb shell pm grant $P android.permission.RECORD_AUDIO; sleep 1; confere "estado="; toca pilula; for i in 1 2 3; do lado 550 150; done; confere "pagina=3"
 toca microfone; foto 30-ouvindo; echo "::notice::microfone: $(estado | grep -o 'ouve=[a-z]*') $(adb logcat -d | grep -o 'voz: .*' | tail -2 | tr '\n' ' ')"; folgado perguntas; adb shell input tap 360 1500; confere "estado=2 .*ouve=false"
 adb shell settings put global ilha_voz "'Claude, que peixe tem nome de rei?'"; toca pilula; for i in 1 2 3; do lado 550 150; done; toca microfone; log "START.*claude.ai"; confere "estado=2 "
+# com a chave: responde na ilha, em voz alta quando há voz em português, e fecha sozinha sem sair do app
+python3 -I ilha/claude_de_mentira.py & CLAUDE=$!; trap 'kill $CLAUDE' EXIT; adb shell settings put global ilha_api http://10.0.2.2:8098; sleep 1
+adb shell am start -W -n teste.tocador/.Toca; toca pilula; for i in 1 2 3; do lado 550 150; done; toca microfone; confere "chat=[123]"; for i in $(seq 20); do estado | grep -q "chat=[23]" && break; sleep .5; done; sleep 1; foto 32-resposta; folgado resposta
+echo "::notice::$(adb logcat -d | grep -o 'voz da resposta: .*' | tail -1) $(estado | grep -o 'chat=.*')"; sleep 9; for i in $(seq 40); do estado | grep -q "estado=2 .*chat=0" && break; sleep 1; done; confere "estado=2 .*chat=0"
+adb shell dumpsys window | grep mCurrentFocus | grep -q teste.tocador || erro "saiu do app que estava aberto"
+adb shell settings put global ilha_voz "'erro de credito'"; toca pilula; for i in 1 2 3; do lado 550 150; done; toca microfone; for i in $(seq 20); do estado | grep -q "chat=[23]" && break; sleep .5; done; sleep 1; foto 33-sem-credito; folgado "sem credito"
+adb shell input tap 360 1500; confere "estado=2 .*chat=0"; adb shell settings delete global ilha_api
 adb shell settings put global ilha_voz "'ondas grandes'"; adb shell input keyevent 3; sleep 1; toca pilula; for i in 1 2 3; do lado 550 150; done; toca microfone; confere "estado=4 .*busca=13"; sleep 1; foto 31-escolhe; adb shell input tap 360 1500; confere "estado=2 "
 adb shell input keyevent 3; sleep 1; toca pilula; for i in 1 2 3 4; do lado 550 150; done; confere "pagina=4"; toca nota; confere "escreve=true"; sleep 2; adb shell input text "comprar%spao"; confere "nota=11 "; sleep 1; foto 24-nota $T
 adb shell input tap 360 800; confere "estado=2 .*escreve=false" # tocar fora fecha, mesmo digitando
@@ -122,6 +129,14 @@ adb shell "cmd notification post -t 'Ana Clara do trabalho novo' a1 'Oi, vai na 
 toca pilula; confere "pagina=5"; sleep 1; foto 27-mensagens; folgado mensagens; adb shell input tap 360 1500; confere "estado=2 "
 adb shell dumpsys battery unplug; adb shell dumpsys battery set level 25; sleep 6; for i in $(seq 12); do adb shell dumpsys battery set level 20 -f; sleep .5; estado | grep -q "aviso=1" && break; sleep 4; done; confere "estado=3 .*carga=20.*aviso=1"; sleep 1; foto 28-bateria; confere "estado=2 "
 else
+# colar a chave do Claude nos ajustes
+adb shell settings put global ilha_api http://10.0.2.2:8098; python3 -I ilha/claude_de_mentira.py & sleep 1
+campo() { adb shell dumpsys activity $P/.Tela | tr -d "\r" | grep -o "CAMPO $1 .*" | cut -d" " -f3,4; }
+desce() { for i in $(seq 12); do Y=$(campo $1 | cut -d" " -f2); [ -n "$Y" ] && [ "$Y" -lt 1500 ] && [ "$Y" -gt 250 ] && return; adb shell input swipe 500 1500 500 900 400; sleep 1; done; erro "nao achei $1"; }
+desce salva_chave; foto 34-chave $T; adb shell input tap $(campo salva_chave); sleep 1; adb shell dumpsys activity $P/.Tela | grep -q guardada=true && erro "aceitou chave vazia"
+desce chave; adb shell input tap $(campo chave); sleep 2; adb shell input text sk-ant-teste-1234567890; sleep 1; adb shell input keyevent 4; sleep 2; desce salva_chave; adb shell input tap $(campo salva_chave); sleep 3
+adb shell dumpsys activity $P/.Tela | grep -q guardada=true || erro "nao guardou a chave"; foto 35-chave-guardada $T; adb shell settings delete global ilha_api
+for i in 1 2 3 4 5 6; do adb shell input swipe 500 700 500 1700 200; done; sleep 1
 botao() { for t in $(seq 12); do adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; adb shell cat /sdcard/u.xml > u.xml
   xy=$(python3 -I -c "
 import re,sys

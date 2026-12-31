@@ -24,6 +24,7 @@ public class Servico extends AccessibilityService {
     Musica musica;
     Tempo tempo;
     Cronometro crono;
+    Chat chat;
     boolean acesaLanterna;
     private String luzTraseira;
     private boolean oculta; // escondida um instante para não sair no print
@@ -78,6 +79,7 @@ public class Servico extends AccessibilityService {
         tempo = new Tempo(this);
         crono = new Cronometro(opcoes(this));
         musica = new Musica(this, this::atualiza);
+        chat = new Chat(this);
         ilha = new Ilha(this);
         ilha.setVisibility(View.GONE);
         acesa = getSystemService(PowerManager.class).isInteractive();
@@ -118,6 +120,7 @@ public class Servico extends AccessibilityService {
         silencio();
         h.removeCallbacksAndMessages(null);
         musica.desliga();
+        chat.desliga();
         getSystemService(AudioManager.class).unregisterAudioDeviceCallback(fones);
         if (vigilia != null) { vigilia.release(); vigilia = null; }
         escreve = false;
@@ -183,7 +186,7 @@ public class Servico extends AccessibilityService {
         int e = trancada || (deitada && !alarme) || oculta ? Ilha.ESCONDIDA : aberta ? Ilha.ABERTA : aviso ? Ilha.AVISO : toca || tempo.tem() || crono.tem() ? Ilha.ATIVA
             : opcoes(this).getBoolean("parada", true) ? Ilha.PARADA : Ilha.ESCONDIDA;
         if (escreve && e != Ilha.ABERTA) teclado(false);
-        if (e != Ilha.ABERTA) ilha.calaVoz();
+        if (e != Ilha.ABERTA) { ilha.calaVoz(); chat.para(); }
         protege(e == Ilha.ABERTA && !alarme && !escreve, trancada || escreve || alarme);
         ilha.vai(e);
         if (trancada) ilha.some();
@@ -203,7 +206,7 @@ public class Servico extends AccessibilityService {
     void abre() { leCarga(); aberta = true; h.removeCallbacks(tiraAviso); aviso = false; atualiza(); adia(); }
     void fecha() { if (alarme) return; h.removeCallbacks(some); aberta = false; atualiza(); }
     /** Fecha sozinha se ninguém mexer. */
-    void adia() { h.removeCallbacks(some); if (!escreve && !ilha.ouvindo()) h.postDelayed(some, 8000); }
+    void adia() { h.removeCallbacks(some); if (!escreve && !ilha.ouvindo() && !chat.ocupado()) h.postDelayed(some, 8000); }
     void ajustes() { startActivity(new Intent(this, Tela.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
 
     private final CameraManager.TorchCallback flash = new CameraManager.TorchCallback() {
@@ -284,10 +287,17 @@ public class Servico extends AccessibilityService {
         protege(aberta && !alarme && !sim, sim);
         if (aberta) adia();
     }
-    /** O app do Claude recebe a pergunta como texto compartilhado. Ela também fica copiada, para colar se ele não a puser no lugar. */
+    /** Com a chave, ele responde aqui mesmo; sem ela, abre o app. */
     void claude(String t) {
         t = t.trim();
         if (t.isEmpty()) return;
+        if (!Chat.tem(this)) { appClaude(t); return; }
+        teclado(false);
+        h.removeCallbacks(some);
+        chat.pergunta(t);
+    }
+    /** O app do Claude recebe a pergunta como texto compartilhado. Ela também fica copiada, para colar se ele não a puser no lugar. */
+    void appClaude(String t) {
         fecha();
         getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Pergunta", t));
         try { startActivity(new Intent(Intent.ACTION_SEND).setType("text/plain").setPackage("com.anthropic.claude").putExtra(Intent.EXTRA_TEXT, t).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return; }

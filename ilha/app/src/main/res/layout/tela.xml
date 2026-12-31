@@ -37,6 +37,15 @@
         <Button android:id="@+id/liga_mensagem" style="@style/Acao" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="14dp" android:text="Permitir" android:textAllCaps="false" android:stateListAnimator="@null" />
     </LinearLayout>
     <LinearLayout style="@style/Cartao">
+        <TextView style="@style/Titulo" android:text="Claude responde na ilha"/>
+        <TextView android:id="@+id/claude_explica" style="@style/Texto"/>
+        <EditText android:id="@+id/chave" style="@style/Campo" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:hint="Cole a chave aqui" android:inputType="textPassword" android:singleLine="true" android:importantForAutofill="no" android:saveEnabled="false"/>
+        <Button android:id="@+id/salva_chave" style="@style/Acao" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="14dp" android:text="Salvar chave" android:textAllCaps="false" android:stateListAnimator="@null" />
+        <Button android:id="@+id/cria_chave" style="@style/Acao" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="10dp" android:text="Criar uma chave" android:textAllCaps="false" android:stateListAnimator="@null" />
+        <Switch android:id="@+id/com_voz" style="@style/Chave" android:text="Responder em voz alta"/>
+        <Button android:id="@+id/tira_chave" style="@style/Acao" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="10dp" android:text="Tirar a chave" android:textAllCaps="false" android:stateListAnimator="@null" />
+    </LinearLayout>
+    <LinearLayout style="@style/Cartao">
         <TextView style="@style/Titulo" android:text="Tamanho e posição"/>
         <TextView style="@style/Texto" android:text="Olhe para o topo da tela: ela muda na hora."/>
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:gravity="center_vertical">
@@ -74,7 +83,7 @@
         <TextView style="@style/Texto" android:text="Toque na ilha para abrir."/>
         <TextView style="@style/Texto" android:text="Deslize para cima, ou toque fora, para fechar."/>
         <TextView style="@style/Texto" android:text="Arraste para o lado para trocar de página: música, timer, atalhos, perguntas, nota e mensagens."/>
-        <TextView style="@style/Texto" android:text="Em perguntas, toque no microfone e fale. Começando com “Claude” ou “Google”, ela já abre o app certo. Quem ouve é o serviço de voz do seu celular."/>
+        <TextView style="@style/Texto" android:text="Em perguntas, toque no microfone e fale. Com a chave do Claude, ele responde ali mesmo e a ilha fecha sozinha; toque na resposta para continuar no app. Começando com “Google”, ela pesquisa. Quem ouve é o serviço de voz do seu celular."/>
         <TextView style="@style/Texto" android:text="Com o celular deitado e na tela de bloqueio ela se esconde."/>
     </LinearLayout>
     </LinearLayout>
