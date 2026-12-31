@@ -96,15 +96,13 @@ const fabrica=(raiz,{pos,aoMudar})=>{
   if(i!=linha){linha=i;const L=V[i];if(!L)recado(V.titulo||linhas.titulo,linhas.artista);else if(!L.P.length)recado('♪');else{troca();const W=raiz.clientWidth,H=raiz.clientHeight,m=mov(L);cria();cena={L,m,k:-1,fim:0,o:m.monta({palco,P:L.P,W,H,r:sorte(semente+i*31)})};aoMudar(L.v?'“'+L.P.at(-1).x.replace(/[^\p{L}\p{N}-]/gu,'').toLowerCase()+'”':MOVIMENTOS.indexOf(m)+1+' · '+m.nome)}}
   if(!cena)return;const{L,m}=cena,q=p+m.antes;while(cena.k+1<L.P.length&&L.P[cena.k+1].t<=q){cena.k++;cena.o.entra(cena.k,L.P[cena.k].d)}
   const u=L.P.at(-1);if(!cena.fim&&cena.k==L.P.length-1&&p>u.t+u.d+.15&&L.fim-p>.7){cena.fim=1;cena.o.fim?.()}};
- let guard=null,musica=null,gosto='';
- // a mesma música pode ter mais de um clipe: vale o escolhido, senão o mais novo
- const opcoes=()=>calmo||!musica?[]:fabrica.clipes.filter(c=>c.casa(musica));
+ let guard=null;
  const largaClipe=()=>{clipe?.sai?.();clipe=null;if(tela){tela.remove();tela=null}};
- const escolheClipe=()=>{largaClipe();const o=opcoes(),c=o.find(c=>c.nome==gosto)||o.at(-1);clipe=c?.cria(linhas,{raiz,pos})||null;if(clipe){clipe.nome=c.nome;if(ligada)clipe.entra?.()}};
+ const escolheClipe=m=>{largaClipe();clipe=calmo?null:fabrica.clipes.find(c=>c.casa(m))?.cria(linhas,{raiz,pos})||null;if(clipe&&ligada)clipe.entra?.()};
  return{nomes:MOVIMENTOS.map(m=>m.nome),
-  clipes:()=>clipe?opcoes().map(c=>c.nome):[],qual:()=>clipe?.nome,prefere(n){gosto=n;if(clipe&&n!=clipe.nome){escolheClipe();linha=-2}},
-  letra(v,m,dur){largaClipe();linhas=v&&v.map(([t,x],i)=>({t,fim:v[i+1]?.[0]??dur??t+6,P:divide(t,v[i+1]?.[0]??Math.min(dur||t+6,t+8),x||'')}));if(linhas){linhas.titulo=m.t;linhas.artista=m.a;musica=m;escolheClipe();semente=[...m.t+m.a].reduce((a,c)=>a*31+c.codePointAt(0)|0,7)}if(mostra){guard=linhas}else prepara()},
-  aviso(t){largaClipe();musica=null;linhas=null;guard=null;if(mostra)return;V=null;linha=-2;recado(t)},
+  video:()=>clipe?.video,
+  letra(v,m,dur){largaClipe();linhas=v&&v.map(([t,x],i)=>({t,fim:v[i+1]?.[0]??dur??t+6,P:divide(t,v[i+1]?.[0]??Math.min(dur||t+6,t+8),x||'')}));if(linhas){linhas.titulo=m.t;linhas.artista=m.a;escolheClipe(m);semente=[...m.t+m.a].reduce((a,c)=>a*31+c.codePointAt(0)|0,7)}if(mostra){guard=linhas}else prepara()},
+  aviso(t){largaClipe();linhas=null;guard=null;if(mostra)return;V=null;linha=-2;recado(t)},
   usa(n){if(mostra){mostra=0;linhas=guard}fixo=n;prepara();if(!linhas)recado('Nenhuma letra para animar agora.')},
   // passa as palavras da biblioteca uma atrás da outra, sem precisar de música
   desfile(lista,s=1.9){if(!mostra)guard=linhas;mostra=performance.now();fixo=-1;V=lista.map((x,i)=>({t:.3+i*s,fim:.3+(i+1)*s,P:[{x,t:.3+i*s,d:s*.6}],v:fabrica.palavra(x)}));linhas={titulo:'♪'};linha=-2},
