@@ -123,12 +123,14 @@ toca acesa; confere "acesa=false"; adb shell dumpsys power | grep -qE "SCREEN_BR
 lado 550 150; confere "pagina=3"; folgado google; toca busca; confere "escreve=true"; sleep 2; foto 22-google $T; adb shell dumpsys input_method | grep -q "mInputShown=true" || erro "o teclado nao abriu"
 adb shell input text ondas; sleep 10; estado | grep -q "estado=4 .*escreve=true" || erro "fechou enquanto digitava"
 adb shell input keyevent 66; log "act=android.intent.action.WEB_SEARCH"; confere "estado=2 .*escreve=false"; sleep 4; foto 23-pesquisou $T
+adb shell am force-stop com.google.android.googlequicksearchbox; adb shell am force-stop com.android.chrome # a página aberta deixa o emulador lento até morrer
 # voz: sem permissão pede; com ela, escuta de verdade; e uma frase pronta confere para onde vai
 adb shell input keyevent 3; sleep 1; toca pilula; for i in 1 2 3; do lado 550 150; done; confere "pagina=3"; toca microfone; sleep 2; foto 29-pede-microfone $T
 adb shell dumpsys window | grep mCurrentFocus | grep -qi permission || erro "nao pediu o microfone"
 adb shell input keyevent 3; adb shell pm grant $P android.permission.RECORD_AUDIO; sleep 1; confere "estado="; toca pilula; for i in 1 2 3; do lado 550 150; done; confere "pagina=3"
 toca microfone; foto 30-ouvindo; echo "::notice::microfone: $(estado | grep -o 'ouve=[a-z]*') $(adb logcat -d | grep -o 'voz: .*' | tail -2 | tr '\n' ' ')"; folgado perguntas; adb shell input tap 360 1500; confere "estado=2 .*ouve=false"
 adb shell settings put global ilha_voz "'Claude, que peixe tem nome de rei?'"; toca pilula; for i in 1 2 3; do lado 550 150; done; toca microfone; log "START.*claude.ai"; confere "estado=2 "
+adb shell am force-stop com.google.android.googlequicksearchbox; adb shell am force-stop com.android.chrome
 # com a chave: responde na ilha, em voz alta quando há voz em português, e fecha sozinha sem sair do app
 python3 -I ilha/claude_de_mentira.py & CLAUDE=$!; trap 'kill $CLAUDE' EXIT; adb shell settings put global ilha_api http://10.0.2.2:8098; sleep 1
 adb shell am start -W -n teste.tocador/.Toca; toca pilula; for i in 1 2 3; do lado 550 150; done; toca microfone; confere "chat=[123]"; for i in $(seq 20); do estado | grep -q "chat=[23]" && break; sleep .5; done; sleep 1; foto 32-resposta; folgado resposta
