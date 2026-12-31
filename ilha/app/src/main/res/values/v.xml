@@ -1,6 +1,4 @@
 <resources>
-    <string name="resumo">Desenha a ilha no topo da tela</string>
-    <string name="descricao">Mostra música, timer e carregamento numa pílula em volta da câmera. A Ilha usa esta permissão só para desenhar por cima da barra de status. Ela não lê o que está na sua tela nem o que você digita, e não tem acesso à internet.</string>
     <color name="mar">#0b5f6b</color><color name="fundo_mar">#084852</color><color name="espuma">#e9f7f3</color><color name="sol">#ffc629</color><color name="noite">#1c1420</color>
     <color name="fundo_icone">#1799a5</color><color name="cinza">#a8a8b0</color><color name="botao">#26262b</color>
     <style name="Tema" parent="android:Theme.DeviceDefault.NoActionBar">

@@ -1,23 +1,26 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- De propósito sem INTERNET: nada do que o app vê sai do celular. -->
+    <!-- De propósito sem INTERNET: nada do que o app vê sai do celular.
+         Também sem acessibilidade nem acesso a notificações: com eles o Play Protect bloqueia a instalação. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.VIBRATE"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
-    <queries><intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent></queries>
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>
+    <queries><package android:name="com.spotify.music"/></queries>
     <application android:label="Ilha" android:icon="@mipmap/icone" android:theme="@style/Tema" android:allowBackup="false">
         <activity android:name=".Tela" android:exported="true" android:launchMode="singleTask" android:screenOrientation="portrait">
             <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
         </activity>
-        <!-- Só um serviço de acessibilidade pode desenhar por cima da barra de status. Ele não pede para ler a tela. -->
-        <service android:name=".Servico" android:exported="true" android:label="Ilha" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
-            <meta-data android:name="android.accessibilityservice" android:resource="@xml/servico"/>
-        </service>
-        <!-- O Android só conta qual música toca para quem tem acesso a notificações. Todos os tipos ficam desligados: nenhuma chega aqui. -->
-        <service android:name=".Ouvinte" android:exported="true" android:label="Ilha" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
-            <intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter>
-            <meta-data android:name="android.service.notification.disabled_filter_types" android:value="conversations|alerting|ongoing|silent"/>
+        <service android:name=".Servico" android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="Mantém a ilha com música, timer e carregamento por cima dos outros apps"/>
         </service>
         <receiver android:name=".Servico$Despertou" android:exported="false"/>
+        <receiver android:name=".Servico$Inicio" android:exported="false">
+            <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter>
+        </receiver>
     </application>
 </manifest>

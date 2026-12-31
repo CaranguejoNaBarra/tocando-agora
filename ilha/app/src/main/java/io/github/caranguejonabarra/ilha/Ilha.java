@@ -8,7 +8,7 @@ import android.util.TypedValue;
 import android.view.*;
 import android.widget.*;
 
-/** A pílula preta. A janela tem tamanho fixo; o que cresce e encolhe é o desenho, e só ele recebe toque. */
+/** A pílula preta. O que cresce e encolhe é o desenho; a janela só acompanha no começo e no fim. */
 class Ilha extends FrameLayout {
     static final int ESCONDIDA = 0, PARADA = 1, ATIVA = 2, AVISO = 3, ABERTA = 4;
     private final Servico s;
@@ -23,7 +23,9 @@ class Ilha extends FrameLayout {
     private float meio, topo, altura, vao, extra; // medidas da pílula, em pixels
     private float w, h, vw, vh, alvoW, alvoH;     // tamanho atual, velocidade e destino da mola
     private long antes;
-    private boolean anda, arrasta;
+    private boolean anda;
+    private int telaW;
+    private final Rect lugar = new Rect(); // onde a janela está na tela; o desenho é todo em coordenadas da tela
     private Bitmap capaPronta;
     private float x0, y0;
 
@@ -37,7 +39,7 @@ class Ilha extends FrameLayout {
         painel.setVisibility(INVISIBLE);
         painel.addOnLayoutChangeListener((v, a, b, c, d, e, f, g, i) -> { if (d - b != i - f && estado == ABERTA) post(this::mira); });
 
-        clique(R.id.abre_player, () -> { s.fecha(); s.musica.abre(); });
+        clique(R.id.abre_player, () -> { if (s.musica.abre()) s.fecha(); });
         clique(R.id.anterior, s.musica::anterior);
         clique(R.id.tocar, s.musica::alterna);
         clique(R.id.proxima, s.musica::proxima);
@@ -46,11 +48,6 @@ class Ilha extends FrameLayout {
         clique(R.id.segura, () -> { s.tempo.alterna(); s.atualiza(); });
         clique(R.id.cancela, () -> { s.tempo.cancela(); s.atualiza(); });
         clique(R.id.para, s::silencio);
-        ((SeekBar) painel.findViewById(R.id.trilha)).setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar b, int p, boolean dedo) { if (dedo) texto(R.id.passou, Tempo.relogio(s.musica.duracao * p / 1000, false)); }
-            @Override public void onStartTrackingTouch(SeekBar b) { arrasta = true; }
-            @Override public void onStopTrackingTouch(SeekBar b) { arrasta = false; s.musica.vai(s.musica.duracao * b.getProgress() / 1000); }
-        });
         setOnClickListener(v -> { if (estado != ABERTA) s.abre(); });
         setOnLongClickListener(v -> { if (estado == ABERTA) return false; s.ajustes(); return true; });
     }
@@ -58,30 +55,21 @@ class Ilha extends FrameLayout {
     private void texto(int id, String t) { TextView v = painel.findViewById(id); if (!t.contentEquals(v.getText())) v.setText(t); }
     private void mostra(int id, boolean v) { painel.findViewById(id).setVisibility(v ? VISIBLE : GONE); }
 
-    /** Onde a câmera está e quanto a pessoa ajustou. */
-    void mede(int telaW, Rect camera, int maisW, int maisH, int maisY) {
+    /** Fica logo abaixo da barra de status: em cima dela o Android não entrega o toque para nós. */
+    void mede(int telaW, float barra, int maisW, int maisH, int maisY) {
+        this.telaW = telaW;
         meio = telaW / 2f;
         vao = 26 * dp;
-        altura = 28 * dp;
-        float centro = 18 * dp;
-        // câmera no canto fica fora da pílula; no meio, fica dentro
-        if (camera != null && !camera.isEmpty() && Math.abs(camera.exactCenterX() - meio) < telaW * .15f) {
-            meio = camera.exactCenterX();
-            vao = Math.min(camera.width(), 90 * dp) + 4 * dp;
-            altura = Math.max(altura, Math.min(camera.height() + 2 * dp, 44 * dp));
-            centro = camera.exactCenterY();
-        }
-        altura = Math.max(22 * dp, altura + maisH * dp);
+        altura = Math.max(22, 28 + maisH) * dp;
         extra = maisW * dp;
-        topo = Math.max(0, Math.max(2 * dp, centro - altura / 2) + maisY * dp);
+        topo = Math.max(0, barra + (3 + maisY) * dp);
         capaPronta = null;
         LayoutParams p = (LayoutParams) painel.getLayoutParams();
         p.width = (int) Math.min(telaW - 16 * dp, 400 * dp);
-        p.gravity = Gravity.TOP | Gravity.LEFT;
         p.leftMargin = (int) Math.max(8 * dp, Math.min(meio - p.width / 2f, telaW - 8 * dp - p.width));
         p.topMargin = (int) topo;
         painel.setLayoutParams(p);
-        painel.setPadding(painel.getPaddingLeft(), (int) (altura + 6 * dp), painel.getPaddingRight(), painel.getPaddingBottom());
+        painel.setPadding(painel.getPaddingLeft(), (int) (16 * dp), painel.getPaddingRight(), painel.getPaddingBottom());
         mira();
     }
 
@@ -104,23 +92,33 @@ class Ilha extends FrameLayout {
             default -> painel.getLayoutParams().width;
         };
         alvoW = estado == ABERTA || estado == ESCONDIDA ? larga : Math.min(larga + extra, painel.getLayoutParams().width);
-        alvoH = estado == ABERTA ? Math.max(altura, painel.getHeight()) : altura;
-        regiao();
+        alvoH = estado == ABERTA ? Math.max(altura, painel.getMeasuredHeight()) : altura;
+        if (!anda && w == alvoW && h == alvoH) { assenta(); return; } // já está no tamanho certo
         if (!ValueAnimator.areAnimatorsEnabled()) { w = alvoW; h = alvoH; vw = vh = 0; assenta(); return; }
+        janela(false);
         if (!anda) { anda = true; antes = 0; postOnAnimation(mola); }
     }
-    /** Só a pílula (ou o painel aberto) segura o toque; o resto da janela deixa passar para o app de baixo. */
-    private void regiao() {
-        AttachedSurfaceControl a = getRootSurfaceControl();
-        if (a == null) return;
-        RectF t = new RectF();
+    /** A janela nunca é maior que o necessário: o Android barra o toque nos apps que estiverem debaixo dela, mesmo na parte transparente. */
+    private void janela(boolean parada) {
+        RectF t = new RectF(), o = new RectF();
         caixa(t, alvoW, alvoH);
-        if (estado != ABERTA) t.inset(-6 * dp, -6 * dp);
+        if (!parada) { caixa(o, w, h); t.union(o); t.inset(-10 * dp, -10 * dp); }
         Rect i = new Rect();
         t.roundOut(i);
-        a.setTouchableRegion(new Region(i));
+        i.intersect(0, 0, telaW, Integer.MAX_VALUE / 2);
+        if (i.equals(lugar) || i.isEmpty()) return;
+        lugar.set(i);
+        s.janela(lugar);
+        requestLayout();
     }
-    @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); post(this::regiao); }
+    @Override protected void onMeasure(int a, int b) {
+        setMeasuredDimension(MeasureSpec.getSize(a), MeasureSpec.getSize(b));
+        painel.measure(MeasureSpec.makeMeasureSpec(painel.getLayoutParams().width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+    }
+    @Override protected void onLayout(boolean m, int a, int b, int c, int d) {
+        int x = ((LayoutParams) painel.getLayoutParams()).leftMargin - lugar.left, y = (int) topo - lugar.top;
+        painel.layout(x, y, x + painel.getMeasuredWidth(), y + painel.getMeasuredHeight());
+    }
 
     private final Runnable mola = new Runnable() {
         @Override public void run() {
@@ -139,15 +137,16 @@ class Ilha extends FrameLayout {
         }
     };
     private void assenta() {
+        janela(true);
         quadro();
         if (estado != ABERTA) painel.setVisibility(INVISIBLE);
         if (estado == ESCONDIDA) setVisibility(GONE);
     }
-    private float aberto() { float tudo = painel.getHeight() - altura; return tudo <= 0 ? 0 : Math.max(0, Math.min(1, (h - altura) / tudo)); }
+    private float aberto() { float tudo = painel.getMeasuredHeight() - altura; return tudo <= 0 ? 0 : Math.max(0, Math.min(1, (h - altura) / tudo)); }
     private void quadro() { painel.setAlpha(Math.max(0, Math.min(1, (aberto() - .35f) / .5f))); invalidate(); }
 
     private void caixa(RectF o, float larg, float alt) {
-        float p = Math.max(0, Math.min(1, painel.getHeight() <= altura ? 0 : (alt - altura) / (painel.getHeight() - altura)));
+        float p = Math.max(0, Math.min(1, painel.getMeasuredHeight() <= altura ? 0 : (alt - altura) / (painel.getMeasuredHeight() - altura)));
         LayoutParams l = (LayoutParams) painel.getLayoutParams();
         float c = meio + (l.leftMargin + l.width / 2f - meio) * p; // câmera fora do centro: o painel volta para dentro da tela
         o.set(c - larg / 2, topo, c + larg / 2, topo + Math.max(0, alt));
@@ -155,6 +154,8 @@ class Ilha extends FrameLayout {
 
     @Override protected void dispatchDraw(Canvas c) {
         if (w < 1) return;
+        c.save();
+        c.translate(-lugar.left, -lugar.top);
         caixa(r, w, h);
         float raio = Math.min(r.height() / 2, 30 * dp);
         tinta.setStyle(Paint.Style.FILL);
@@ -166,6 +167,7 @@ class Ilha extends FrameLayout {
         c.clipPath(borda);
         int a = (int) (255 * Math.max(0, 1 - aberto() * 4));
         if (a > 0) fechada(c, a);
+        c.translate(lugar.left, lugar.top); // os botões já estão no lugar certo da janela
         super.dispatchDraw(c);
         c.restore();
         // um fio claro para a ilha não sumir em fundo preto
@@ -174,6 +176,7 @@ class Ilha extends FrameLayout {
         tinta.setColor(0x24ffffff);
         r.inset(dp / 2, dp / 2);
         c.drawRoundRect(r, raio, raio, tinta);
+        c.restore();
     }
 
     private void fechada(Canvas c, int a) {
@@ -287,9 +290,9 @@ class Ilha extends FrameLayout {
         invalidate();
         if (estado != ABERTA) return;
         if (s.tempo.tem()) texto(R.id.falta, Tempo.relogio(s.tempo.falta(), true));
-        if (s.musica.tem() && s.musica.duracao > 0 && !arrasta) {
+        if (s.musica.tem() && s.musica.duracao > 0) {
             long p = s.musica.posicao();
-            SeekBar b = painel.findViewById(R.id.trilha);
+            ProgressBar b = painel.findViewById(R.id.trilha);
             b.setMax(1000);
             b.setProgress((int) (p * 1000 / s.musica.duracao));
             texto(R.id.passou, Tempo.relogio(p, false));
@@ -301,7 +304,7 @@ class Ilha extends FrameLayout {
         if (estado != ABERTA) return true;
         s.adia();
         if (e.getActionMasked() == MotionEvent.ACTION_DOWN) { x0 = e.getRawX(); y0 = e.getRawY(); }
-        return e.getActionMasked() == MotionEvent.ACTION_MOVE && !arrasta && y0 - e.getRawY() > 20 * dp && y0 - e.getRawY() > Math.abs(e.getRawX() - x0);
+        return e.getActionMasked() == MotionEvent.ACTION_MOVE && y0 - e.getRawY() > 20 * dp && y0 - e.getRawY() > Math.abs(e.getRawX() - x0);
     }
     @Override public boolean onTouchEvent(MotionEvent e) {
         int q = e.getActionMasked();

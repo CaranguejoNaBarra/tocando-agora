@@ -14,15 +14,18 @@ adb install -r ilha.apk && adb install -r tocador.apk || exit 1
 adb shell dumpsys battery unplug
 [ "$1" = musica ] && adb shell cmd overlay enable com.android.internal.display.cutout.emulation.tall && sleep 3
 adb shell am start -W -n $P/.Tela; sleep 2; foto 1-passos scale=400:-1
-adb shell cmd notification allow_listener $P/$P.Ouvinte
-adb shell settings put secure enabled_accessibility_services $P/$P.Servico; adb shell settings put secure accessibility_enabled 1
-confere "estado=1 "; sleep 2; foto 2-ajustes scale=400:-1
+adb shell appops set $P SYSTEM_ALERT_WINDOW allow; adb shell pm grant $P android.permission.POST_NOTIFICATIONS
+# a mesma regra que fez o Play Protect bloquear a primeira versão
+adb shell dumpsys package $P | grep -E "BIND_ACCESSIBILITY|BIND_NOTIFICATION_LISTENER|SMS" && erro "voltou uma permissao que o Play Protect bloqueia"
+adb shell am start -W -a android.settings.SETTINGS; adb shell am start -W -n $P/.Tela; confere "estado=0 "; sleep 2; foto 2-ajustes scale=400:-1
 adb shell am start -W -a android.settings.SETTINGS; sleep 1; foto 3-parada
 if [ "$1" = musica ]; then
 # carregamento
 adb shell dumpsys battery set level 47; adb shell dumpsys battery set ac 1; confere "estado=3 .*carga=47"; sleep 1; foto 4-carregando
-confere "estado=1 "
-# música de verdade, pela sessão de mídia
+confere "estado=0 "
+# app que não conta o nome da música
+if [ "$1" = musica ]; then adb shell am start -W -n teste.tocador/.Toca --ez calado true; confere "estado=2 musica=Música tocando"; adb shell am force-stop teste.tocador; confere "tocando=false"; fi
+# música com os mesmos avisos do Spotify
 adb shell am start -W -n teste.tocador/.Toca; confere "estado=2 musica=Mar.*tocando=true"; adb shell am start -W -a android.settings.SETTINGS; sleep 1; foto 5-musica
 toca pilula; confere "estado=4"; sleep 1; foto 6-aberta
 toca proxima; log "Tocador *: next"; confere "faixa 2"
@@ -39,22 +42,24 @@ puxa() { adb shell input swipe 120 ${1:-10} 120 1200 300; sleep 2; adb shell dum
 echo "::notice::area de toque: $(area)"
 abriu() { puxa $1 | grep -q NotificationShade; }
 if ! abriu; then
-  X="com a ilha, de y=40: $(puxa 40)"; adb shell cmd statusbar collapse; sleep 1
-  adb shell settings put secure enabled_accessibility_services '""'; sleep 2; X="$X; sem a ilha: $(puxa)"
+  X="com a ilha, de y=40: $(puxa 40)"; adb shell cmd statusbar collapse; adb shell am force-stop $P; sleep 1; X="$X; sem a ilha: $(puxa)"
   echo "::error::$X"; exit 1
 fi
 foto 9-notificacoes; adb shell cmd statusbar collapse; sleep 1
-adb shell input tap 540 760; sleep 2; adb shell dumpsys window | grep "mCurrentFocus=" | grep -qi search || echo "::warning::busca nao abriu: $(adb shell dumpsys window | grep mCurrentFocus=)"; foto 9b-busca
+# e o app de baixo recebe toque com a ilha à mostra
+foco() { adb shell dumpsys window | grep -m1 "mCurrentFocus=" | tr -d '\r'; }
+adb shell am start -W --activity-clear-task -n com.android.settings/.Settings; sleep 2; A=$(foco); adb shell input tap 540 800; sleep 3
+[ "$A" = "$(foco)" ] && erro "o toque nao chegou no app de baixo"
 # bloqueio e tela deitada
 adb shell input keyevent 26; sleep 2; adb shell input keyevent 224; sleep 2; foto 10-bloqueio scale=400:-1; adb shell wm dismiss-keyguard; sleep 1
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; confere "estado=0 "; adb shell settings put system user_rotation 0; confere "estado=2 "
 else
 # timer de um minuto até o fim, com a tela apagada
-toca pilula; toca m1; confere "estado=2 .*timer=5[0-9]"; sleep 1; foto 11-timer
+adb shell am start -W -n $P/.Tela; adb shell uiautomator dump /sdcard/u.xml; XY=$(adb shell cat /sdcard/u.xml | grep -oE 'resource-id="[^"]*:id/t1"[^>]*' | grep -oE "[0-9]+,[0-9]+" | tr "," " " | awk '{x+=$1;y+=$2}END{print x/2,y/2}'); adb shell input tap ${XY//.5/}; confere "estado=2 .*timer=5[0-9]"; sleep 1; foto 11-timer
 adb shell input keyevent 26
 for i in $(seq 75); do estado | grep -q "alarme=true" && break; sleep 1; done; confere "estado=4 .*alarme=true"; sleep 1; foto 12-acabou scale=400:-1
 adb shell dumpsys power | grep -q "mWakefulness=Awake" || erro "a tela nao acendeu no fim do timer"
-toca para; confere "estado=1 .*alarme=false"
+toca para; confere "estado=0 .*alarme=false"
 fi
 adb logcat -d > fotos/log.txt
 grep -q "ANR in $P" fotos/log.txt && erro "o app travou"

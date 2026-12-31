@@ -71,7 +71,7 @@ const APPS=[
  {nome:'Tocando agora',sobre:'A música que está tocando no seu Spotify',icone:'tocando.png',apk:APK+'latest/download/tocando-agora.apk'},
  {nome:'Bicou',sobre:'Dê match e converse com passarinhos',icone:'bicou.jpg',url:SITE+'passaros/'},
  {nome:'Baixa Vídeo',sobre:'Baixe vídeo ou MP3 colando o link',icone:'baixa.svg',apk:APK+'download/baixa/baixa-video.apk',antigo:APK+'download/baixa/baixa-video-32bits.apk'},
- {nome:'Ilha',sobre:'Música, timer e carregamento em volta da câmera',icone:'ilha.svg',apk:APK+'download/ilha/ilha.apk'}
+ {nome:'Ilha',sobre:'Música, timer e carregamento no topo da tela',icone:'ilha.svg',apk:APK+'download/ilha/ilha.apk'}
 ];
 const $=i=>document.getElementById(i);
 $('apps').innerHTML=APPS.map((a,i)=>`<button data-i="${i}" aria-pressed="false"><img src="${a.icone}" alt="">${a.nome}</button>`).join('');

@@ -10,7 +10,7 @@
         </LinearLayout>
         <LinearLayout android:id="@+id/linha" android:layout_width="match_parent" android:layout_height="40dp" android:gravity="center_vertical">
             <TextView android:id="@+id/passou" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="34dp" android:textColor="@color/cinza" android:textSize="13sp" android:fontFeatureSettings="tnum"/>
-            <SeekBar android:id="@+id/trilha" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:progressDrawable="@drawable/trilho" android:thumb="@drawable/dedo" android:splitTrack="false" android:background="@null" android:contentDescription="Posição da música"/>
+            <ProgressBar android:id="@+id/trilha" style="@android:style/Widget.Material.ProgressBar.Horizontal" android:layout_width="0dp" android:layout_height="5dp" android:layout_weight="1" android:layout_marginStart="8dp" android:layout_marginEnd="8dp" android:progressDrawable="@drawable/trilho" android:importantForAccessibility="no"/>
             <TextView android:id="@+id/total" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="34dp" android:gravity="end" android:textColor="@color/cinza" android:textSize="13sp" android:fontFeatureSettings="tnum"/>
         </LinearLayout>
         <LinearLayout android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginBottom="10dp" android:gravity="center">

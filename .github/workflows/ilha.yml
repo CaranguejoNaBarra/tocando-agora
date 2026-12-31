@@ -53,5 +53,5 @@ jobs:
           S=$(ls -d $ANDROID_HOME/build-tools/* | sort -V | tail -1)/apksigner
           $S sign --ks chave.jks --ks-pass pass:tocando ilha.apk
           # --latest=false: o Tocando agora procura as atualizações dele no lançamento "latest"
-          gh release view ilha --repo "$R" >/dev/null 2>&1 || gh release create ilha --repo "$R" --target "$GITHUB_SHA" --latest=false --title "Ilha para Android" --notes "Baixe ilha.apk e abra no celular. Precisa de Android 13 ou mais novo."
+          gh release view ilha --repo "$R" >/dev/null 2>&1 || gh release create ilha --repo "$R" --target "$GITHUB_SHA" --latest=false --title "Ilha para Android" --notes "Baixe ilha.apk e abra no celular. Precisa de Android 12 ou mais novo."
           gh release upload ilha ilha.apk --repo "$R" --clobber

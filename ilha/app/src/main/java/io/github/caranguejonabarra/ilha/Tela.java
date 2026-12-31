@@ -4,13 +4,15 @@ import android.app.*;
 import android.content.*;
 import android.net.Uri;
 import android.os.*;
+import android.Manifest;
+import android.content.pm.PackageManager;
 import android.provider.Settings;
 import android.view.*;
 import android.widget.*;
 
 /** Liga as permissões e ajusta o tamanho da ilha. */
 public class Tela extends Activity {
-    private static final int[] BARRAS = {R.id.largura, R.id.altura, R.id.topo}, MEIO = {20, 8, 10};
+    private static final int[] BARRAS = {R.id.largura, R.id.altura, R.id.topo}, MEIO = {20, 8, 30};
     private static final String[] NOMES = {"largura", "altura", "topo"};
     private final Handler h = new Handler(Looper.getMainLooper());
     private final Runnable olha = new Runnable() { @Override public void run() { confere(); h.postDelayed(this, 1000); } };
@@ -18,12 +20,13 @@ public class Tela extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         setContentView(R.layout.tela);
-        findViewById(R.id.liga_ilha).setOnClickListener(v -> abre(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+        findViewById(R.id.liga_ilha).setOnClickListener(v -> abre(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName()))));
         findViewById(R.id.liga_musica).setOnClickListener(v -> {
-            ComponentName o = new ComponentName(this, Ouvinte.class);
-            if (!abre(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, o.flattenToString())))
-                abre(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+            Intent i = getPackageManager().getLaunchIntentForPackage(Musica.SPOTIFY);
+            if (i == null || !abre(i)) Toast.makeText(this, "Não achei o Spotify neste celular", Toast.LENGTH_LONG).show();
         });
+        int[] fichas = {R.id.t1, R.id.t5, R.id.t10, R.id.t15, R.id.t30}, minutos = {1, 5, 10, 15, 30};
+        for (int i = 0; i < 5; i++) { int m = minutos[i]; findViewById(fichas[i]).setOnClickListener(v -> { if (Servico.eu != null) { Servico.eu.tempo.comeca(m); Servico.eu.atualiza(); } }); }
         findViewById(R.id.libera).setOnClickListener(v -> abre(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))));
         findViewById(R.id.testa).setOnClickListener(v -> { if (Servico.eu != null) Servico.eu.avisaCarga(); });
         findViewById(R.id.padrao).setOnClickListener(v -> { for (int i = 0; i < 3; i++) ((SeekBar) findViewById(BARRAS[i])).setProgress(MEIO[i], true); });
@@ -42,23 +45,35 @@ public class Tela extends Activity {
             });
         }
         Switch p = findViewById(R.id.parada);
-        p.setChecked(o.getBoolean("parada", true));
+        p.setChecked(o.getBoolean("parada", false));
         p.setOnCheckedChangeListener((v, sim) -> { o.edit().putBoolean("parada", sim).apply(); if (Servico.eu != null) Servico.eu.atualiza(); });
+        Switch g = findViewById(R.id.ligada);
+        g.setChecked(o.getBoolean("ligada", true));
+        g.setOnCheckedChangeListener((v, sim) -> { o.edit().putBoolean("ligada", sim).apply(); Servico.acerta(this); confere(); });
     }
     private boolean abre(Intent i) {
         try { startActivity(i); return true; } catch (RuntimeException e) { return false; }
     }
-    @Override protected void onResume() { super.onResume(); olha.run(); }
+    @Override protected void onResume() { super.onResume();
+        Servico.acerta(this);
+        olha.run();
+        // para dar para parar o timer com o celular bloqueado; pergunta uma vez só
+        SharedPreferences o = Servico.opcoes(this);
+        if (Build.VERSION.SDK_INT >= 33 && Servico.podeLigar(this) && !o.getBoolean("perguntou", false) && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            o.edit().putBoolean("perguntou", true).apply();
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
+        }
+    }
     @Override protected void onPause() { h.removeCallbacks(olha); super.onPause(); }
 
     private void confere() {
-        boolean ilha = Servico.eu != null;
-        boolean musica = getSystemService(NotificationManager.class).isNotificationListenerAccessGranted(new ComponentName(this, Ouvinte.class));
-        mostra(R.id.passo1, !ilha);
-        mostra(R.id.passo2, !musica);
-        mostra(R.id.preso, !ilha || !musica);
-        mostra(R.id.ajustes, ilha);
-        ((TextView) findViewById(R.id.situacao)).setText(ilha && musica ? "Tudo ligado. Ela está ali em cima." : ilha ? "Ela já está ali em cima. Falta só a música." : musica ? "Falta um passo para ela aparecer." : "Música, timer e carregamento em volta da câmera. Faltam dois passos.");
+        boolean pode = Settings.canDrawOverlays(this), ligada = Servico.opcoes(this).getBoolean("ligada", true), musica = Servico.opcoes(this).getBoolean("spotify", false);
+        mostra(R.id.passo1, !pode);
+        mostra(R.id.preso, !pode);
+        mostra(R.id.passo2, pode && ligada && !musica);
+        mostra(R.id.ligada, pode);
+        mostra(R.id.ajustes, pode && ligada);
+        ((TextView) findViewById(R.id.situacao)).setText(!pode ? "Música, timer e carregamento no topo da tela. Falta uma permissão." : !ligada ? "Desligada." : "Ligada. Ela aparece quando tem música, timer ou carregador.");
     }
     private void mostra(int id, boolean v) { findViewById(id).setVisibility(v ? View.VISIBLE : View.GONE); }
 }
