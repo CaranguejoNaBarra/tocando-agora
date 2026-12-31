@@ -47,6 +47,7 @@ public class Tela extends Activity {
             if (Servico.eu != null) Servico.eu.atualiza();
             confere();
         });
+        findViewById(R.id.testa_claude).setOnClickListener(v -> { if (Servico.eu != null) Servico.eu.testaClaude(); });
         findViewById(R.id.cria_chave).setOnClickListener(v -> abre(new Intent(Intent.ACTION_VIEW, Uri.parse("https://platform.claude.com/keys/api-keys"))));
         findViewById(R.id.tira_chave).setOnClickListener(v -> { Chat.guarda(this, ""); aviso = ""; confere(); });
         findViewById(R.id.salva_chave).setOnClickListener(v -> {
@@ -110,12 +111,12 @@ public class Tela extends Activity {
     private String aviso = "";
     private void confere() {
         boolean tem = Chat.guardada(this);
-        texto(R.id.claude_explica, !aviso.isEmpty() ? aviso : tem ? "Ligado. Fale com o microfone da ilha: ele responde ali mesmo e ela fecha no fim. As perguntas gastam o crédito da sua chave."
-            : "Opcional. Ele responde curto e em voz alta, sem abrir o app. Precisa de uma chave da conta de desenvolvedor do Claude, que é paga à parte. Ela fica só neste celular. Sem chave, a pergunta abre o app do Claude.");
+        texto(R.id.claude_explica, !aviso.isEmpty() ? aviso : tem ? (Chat.semVoz ? "Este celular está sem voz em português, então a resposta só aparece escrita. Instale o app Serviços de Fala do Google e toque em Testar. " : "") + "Ligado. Fale com o microfone da ilha: ele responde ali mesmo e ela fecha no fim. As perguntas gastam o crédito da sua chave."
+            : "Opcional. Ele responde curto e em voz alta, sem abrir o app. Para isso precisa de uma chave da conta de desenvolvedor do Claude, que é paga à parte. Ela fica só neste celular. Sem chave, a pergunta abre o app do Claude.");
         texto(R.id.chama_explica, !Escuta.quer(this) ? "Diga “Claude” e a pergunta, sem tocar em nada. Baixa 31 MB uma vez só. Quem reconhece o nome é o próprio celular: antes dele, nada do que você fala sai daqui. Funciona com a tela ligada e desbloqueada. A bolinha verde do microfone fica acesa e gasta mais bateria."
-            : !Voz.pode(this) ? "Falta liberar o microfone." : Escuta.estado == Escuta.BAIXANDO ? "Baixando… " + Escuta.porcento + "%" : Escuta.baixada(this) ? "Ligado. Diga “Claude, que horas são em Tóquio?”, tudo junto. Ele para de ouvir quando outro app usa o microfone." : "Não consegui baixar. Veja a internet, desligue e ligue de novo.");
+            : !Voz.pode(this) ? "Falta liberar o microfone." : Escuta.estado == Escuta.BAIXANDO ? "Baixando… " + Escuta.porcento + "%" : Escuta.baixada(this) ? (Chat.tem(this) ? "" : "Falta a chave do Claude, no cartão de cima: sem ela, a pergunta abre no app dele. ") + "Ligado. Diga tudo junto: “Claude, que horas são em Tóquio?” ou “Claude, toca Djavan”. Para música não precisa de chave. Ele para de ouvir quando outro app usa o microfone." : "Não consegui baixar. Veja a internet, desligue e ligue de novo.");
         for (int id : new int[]{R.id.chave, R.id.salva_chave, R.id.cria_chave}) mostra(id, !tem);
-        for (int id : new int[]{R.id.com_voz, R.id.tira_chave}) mostra(id, tem);
+        for (int id : new int[]{R.id.com_voz, R.id.testa_claude, R.id.tira_chave}) mostra(id, tem);
         boolean ilha = Servico.eu != null;
         boolean musica = getSystemService(NotificationManager.class).isNotificationListenerAccessGranted(new ComponentName(this, Ouvinte.class));
         mostra(R.id.passo1, !ilha);
@@ -153,7 +154,7 @@ public class Tela extends Activity {
         int[] o = new int[2];
         b.getLocationOnScreen(o);
         w.println("TELA atualizar " + (o[0] + b.getWidth() / 2) + " " + (o[1] + b.getHeight() / 2) + " estado=" + Atualiza.estado);
-        for (int id : new int[]{R.id.chave, R.id.salva_chave, R.id.tira_chave, R.id.chama}) { View v = findViewById(id); v.getLocationOnScreen(o); if (v.isShown()) w.println("CAMPO " + getResources().getResourceEntryName(id) + " " + (o[0] + v.getWidth() / 2) + " " + (o[1] + v.getHeight() / 2)); }
+        for (int id : new int[]{R.id.chave, R.id.salva_chave, R.id.testa_claude, R.id.tira_chave, R.id.chama}) { View v = findViewById(id); v.getLocationOnScreen(o); if (v.isShown()) w.println("CAMPO " + getResources().getResourceEntryName(id) + " " + (o[0] + v.getWidth() / 2) + " " + (o[1] + v.getHeight() / 2)); }
         w.println("CAMPO guardada=" + Chat.guardada(this));
     }
     private int sozinha;

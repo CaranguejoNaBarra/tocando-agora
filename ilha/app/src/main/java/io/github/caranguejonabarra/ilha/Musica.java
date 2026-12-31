@@ -198,6 +198,59 @@ class Musica {
     void anterior() { if (pula()) { vai(Math.max(0, posicao() - 10000)); return; } if (!tecla(android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS)) atual.getTransportControls().skipToPrevious(); }
     void vai(long p) { if (atual != null) atual.getTransportControls().seekTo(p); }
 
+    private final Set<MediaSession.Token> calados = new HashSet<>(); // o que estava tocando quando a pessoa começou a falar
+    private android.media.AudioFocusRequest foco;
+    boolean calada() { return foco != null; }
+    /** Para o som do celular enquanto a pessoa fala e o Claude responde. */
+    void cala() {
+        if (foco != null) return;
+        for (MediaController x : todos) if (toca(x)) { calados.add(x.getSessionToken()); x.getTransportControls().pause(); }
+        // quem não tem controles de mídia, como um jogo ou um vídeo de rede social, para por aqui
+        foco = new android.media.AudioFocusRequest.Builder(android.media.AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setOnAudioFocusChangeListener(x -> {}, h)
+            .setAudioAttributes(new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_ASSISTANT).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build()).build();
+        c.getSystemService(android.media.AudioManager.class).requestAudioFocus(foco);
+        Log.i("Ilha", "som: calou " + calados.size());
+    }
+    /** Devolve o som; só volta a tocar o que foi parado aqui. */
+    void solta(boolean volta) {
+        if (foco == null) return;
+        c.getSystemService(android.media.AudioManager.class).abandonAudioFocusRequest(foco);
+        foco = null;
+        if (volta) for (MediaController x : todos) if (calados.contains(x.getSessionToken()) && !toca(x)) x.getTransportControls().play();
+        calados.clear();
+        Log.i("Ilha", "som: soltou, volta=" + volta);
+    }
+    void continua() { solta(true); h.postDelayed(() -> { if (!tocando()) alterna(); }, 600); }
+
+    private MediaController spotify() { for (MediaController x : todos) if (x.getPackageName().equals(SPOTIFY)) return x; return null; }
+    private int procura;
+    /** Pede direto ao Spotify, sem abrir nada. Se ele estiver fechado ou não obedecer, abre o app já com a busca. */
+    void toca(String q) {
+        int n = ++procura;
+        MediaController x = spotify();
+        if (x == null) { abreBusca(q); return; }
+        String antes = titulo(x);
+        x.getTransportControls().playFromSearch(q, foco());
+        Log.i("Ilha", "spotify: pediu na sessão");
+        confere(n, q, antes, SystemClock.uptimeMillis() + 4000);
+    }
+    private void confere(int n, String q, String antes, long ate) {
+        h.postDelayed(() -> {
+            if (n != procura) return;
+            MediaController x = spotify();
+            if (toca(x) && !titulo(x).equals(antes)) { Log.i("Ilha", "spotify: tocou"); return; }
+            if (SystemClock.uptimeMillis() > ate) abreBusca(q); else confere(n, q, antes, ate);
+        }, 300);
+    }
+    private static Bundle foco() { Bundle b = new Bundle(); b.putString(android.provider.MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/*"); return b; }
+    private void abreBusca(String q) {
+        Log.i("Ilha", "spotify: abriu a busca");
+        Intent[] l = {new Intent(android.provider.MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).putExtras(foco()).putExtra(android.app.SearchManager.QUERY, q),
+            new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("spotify:search:" + android.net.Uri.encode(q)))};
+        for (Intent i : l) try { c.startActivity(i.setPackage(SPOTIFY).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return; } catch (RuntimeException e) { Log.i("Ilha", "spotify: " + e); }
+        android.widget.Toast.makeText(c, "Não achei o Spotify neste celular", android.widget.Toast.LENGTH_SHORT).show();
+    }
+
     void abre() {
         if (atual == null) return;
         PendingIntent p = atual.getSessionActivity();

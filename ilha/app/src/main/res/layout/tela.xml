@@ -43,6 +43,7 @@
         <Button android:id="@+id/salva_chave" style="@style/Acao" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="14dp" android:text="Salvar chave" android:textAllCaps="false" android:stateListAnimator="@null" />
         <Button android:id="@+id/cria_chave" style="@style/Acao" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="10dp" android:text="Criar uma chave" android:textAllCaps="false" android:stateListAnimator="@null" />
         <Switch android:id="@+id/com_voz" style="@style/Chave" android:text="Responder em voz alta"/>
+        <Button android:id="@+id/testa_claude" style="@style/Acao" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="10dp" android:text="Testar agora" android:textAllCaps="false" android:stateListAnimator="@null" />
         <Button android:id="@+id/tira_chave" style="@style/Acao" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="10dp" android:text="Tirar a chave" android:textAllCaps="false" android:stateListAnimator="@null" />
     </LinearLayout>
     <LinearLayout style="@style/Cartao">

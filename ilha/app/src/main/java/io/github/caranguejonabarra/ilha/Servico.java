@@ -122,6 +122,7 @@ public class Servico extends AccessibilityService {
         eu = null;
         silencio();
         h.removeCallbacksAndMessages(null);
+        musica.solta(true);
         musica.desliga();
         chat.desliga();
         escuta.desliga();
@@ -194,6 +195,8 @@ public class Servico extends AccessibilityService {
         protege(e == Ilha.ABERTA && !alarme && !escreve, trancada || escreve || alarme);
         ilha.vai(e);
         if (trancada) ilha.some();
+        if (ilha.ouvindo() || chat.ocupado()) { h.removeCallbacks(soltaSom); musica.cala(); }
+        else if (musica.calada() && !h.hasCallbacks(soltaSom)) h.postDelayed(soltaSom, 1500); // entre a fala e a resposta há um instante sem nada
         escuta.confere(acesa && !trancada && !alarme && !oculta && !ilha.ouvindo() && !chat.ocupado());
         agenda();
     }
@@ -208,6 +211,7 @@ public class Servico extends AccessibilityService {
         else if (e == Ilha.ABERTA) h.postDelayed(passo, 1000); // hora e velocidade da internet
     }
 
+    private final Runnable soltaSom = () -> musica.solta(true);
     void abre() { leCarga(); aberta = true; h.removeCallbacks(tiraAviso); aviso = false; atualiza(); adia(); }
     void fecha() { if (alarme) return; h.removeCallbacks(some); aberta = false; atualiza(); }
     /** Fecha sozinha se ninguém mexer. */
@@ -292,11 +296,31 @@ public class Servico extends AccessibilityService {
         protege(aberta && !alarme && !sim, sim);
         if (aberta) adia();
     }
+    void pedido(Pedido p) {
+        fecha();
+        Log.i("Ilha", "pedido: " + p.tipo);
+        h.removeCallbacks(soltaSom);
+        if (p.tipo == Pedido.Tipo.CONTINUA) { musica.continua(); return; }
+        musica.solta(false);
+        switch (p.tipo) {
+            case TOCA -> musica.toca(p.busca);
+            case PAUSA -> { if (musica.tocando()) musica.alterna(); }
+            case PROXIMA -> { musica.proxima(); musica.continua(); }
+            case ANTERIOR -> { musica.anterior(); musica.continua(); }
+        }
+    }
+    /** Pergunta de teste, pelo botão dos ajustes: mostra na ilha a resposta ou o motivo de não ter dado certo. */
+    void testaClaude() { abre(); ilha.perguntas(); claude("Diga oi e que está tudo funcionando, em uma frase curta."); }
+    private boolean avisouChave;
     /** Com a chave, ele responde aqui mesmo; sem ela, abre o app. */
     void claude(String t) {
         t = t.trim();
         if (t.isEmpty()) return;
-        if (!Chat.tem(this)) { appClaude(t); return; }
+        if (!Chat.tem(this)) {
+            if (!avisouChave) { avisouChave = true; Toast.makeText(this, "Sem a chave nos ajustes da Ilha, abro o app do Claude", Toast.LENGTH_LONG).show(); }
+            appClaude(t);
+            return;
+        }
         teclado(false);
         h.removeCallbacks(some);
         chat.pergunta(t);

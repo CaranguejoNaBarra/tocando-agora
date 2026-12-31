@@ -5,6 +5,7 @@
 #   bloqueio some na tela de bloqueio, menos quando o timer acaba
 #   players  dois players juntos: o Spotify ganha, o botão troca, vídeo pula 10 segundos
 #   barra    fechar a ilha não toca no app de baixo; som, Wi-Fi, sinal e bateria com ela aberta
+#   spotify  "toca Djavan": pede ao Spotify; o som do celular para enquanto a pessoa fala e o Claude responde
 #   extras   Google, nota, mensagens, fone, tela acesa, bateria
 #   atualiza instala a versão velha e deixa o app se atualizar, sem perder as permissões
 P=io.github.caranguejonabarra.ilha; mkdir -p fotos
@@ -20,7 +21,7 @@ toca() { xy=$(estado | grep "^ILHA $1 " | cut -d' ' -f3,4); [ -n "$xy" ] || erro
 folgado() { ! estado | grep APERTO || erro "tem coisa cortada ou sobreposta em $1"; }
 log() { for i in $(seq 10); do adb logcat -d | grep -qE "$1" && return; sleep .5; done; erro "nao chegou $1"; }
 adb shell settings put global hide_error_dialogs 1
-if [ "$1" = musica ] || [ "$1" = extras ] || [ "$1" = players ] || [ "$1" = barra ]; then adb shell cmd overlay enable com.android.internal.display.cutout.emulation.tall; adb shell wm size 720x1600; adb shell wm density 300; adb shell settings put system font_scale 1.3; sleep 4; fi
+if [ "$1" = musica ] || [ "$1" = extras ] || [ "$1" = players ] || [ "$1" = spotify ] || [ "$1" = barra ]; then adb shell cmd overlay enable com.android.internal.display.cutout.emulation.tall; adb shell wm size 720x1600; adb shell wm density 300; adb shell settings put system font_scale 1.3; sleep 4; fi
 adb install -r ilha.apk && adb install -r tocador.apk || exit 1
 adb shell dumpsys battery unplug
 versao() { adb shell dumpsys package $P | grep -oE "versionCode=[0-9]+" | head -1 | cut -d= -f2; }
@@ -99,6 +100,26 @@ adb shell input tap 360 1000; sleep 1; [ "$(dedos)" -gt "$N" ] || erro "o celula
 adb shell settings put global ilha_fone "'Galaxy Buds2 Pro'"; adb shell settings put global ilha_som 0; toca pilula; sleep 1; echo "::notice::$(estado | grep -o 'sinais=[^ ]*')"; foto 50-icones; folgado icones; adb shell input tap 360 1500; confere "estado=2 "
 adb shell dumpsys battery unplug; adb shell dumpsys battery set level 22; adb shell settings put global ilha_som 1; sleep 1; toca pilula; confere "estado=4 .*carga=22"; sleep 1; foto 51-icones-22; folgado icones; adb shell input tap 360 1500; confere "estado=2 "
 adb shell am start -W -n teste.tocador/.Toca; adb shell dumpsys battery set ac 1; adb shell dumpsys battery set level 64; sleep 6; toca pilula; confere "estado=4 .*carga=64"; sleep 1; foto 52-icones-carregando; adb shell input tap 360 1500; confere "estado=2 .*escudo=false"
+elif [ "$1" = spotify ]; then
+# "toca ..." vai para o Spotify, sem chave do Claude; o som para enquanto a pessoa fala e volta depois
+adb install -r spotify.apk || exit 1; adb shell pm grant $P android.permission.RECORD_AUDIO; L=110; lado() { adb shell input swipe $1 $L $2 $L 150; sleep 1; }
+fala() { adb shell settings put global ilha_voz "'$1'"; toca pilula; for i in 1 2 3; do lado 550 150; done; confere "pagina=3"; adb logcat -c; toca microfone; }
+foco() { adb shell dumpsys window | grep mCurrentFocus | grep -q "$1" || erro "esperava na frente $1"; }
+adb shell am start -W -n com.spotify.music/teste.tocador.Toca; confere "musica=Concha tocando=true"; adb shell am start -W -n com.android.settings/.Settings; sleep 1
+fala "Claude, toca Oceano do Djavan no Spotify"; log "Tocador *: pause"; log "Tocador *: busca Oceano do Djavan"; confere "estado=2 musica=Oceano do Djavan tocando=true"; log "spotify: tocou"; foco com.android.settings; sleep 1; foto 70-tocou
+fala "pausa a música"; confere "estado=2 .*tocando=false"; sleep 3; confere "estado=2 .*tocando=false"
+fala "continua"; confere "estado=2 .*tocando=true"
+fala "Claude, próxima música"; log "Tocador *: next"; confere "estado=2 .*tocando=true"
+# se ele não obedece por dentro, ou está fechado, abre o app com a busca
+adb shell am start -W -n com.spotify.music/teste.tocador.Toca --ez surdo true; adb shell am start -W -n com.android.settings/.Settings; sleep 1
+fala "toca Natiruts"; log "Tocador *: aberto com Natiruts"; confere "musica=Natiruts tocando=true"; foco com.spotify.music
+adb shell input keyevent 3; adb shell am force-stop com.spotify.music; sleep 2
+fala "quero ouvir Tim Maia"; log "Tocador *: aberto com Tim Maia"; confere "musica=Tim Maia tocando=true"; foto 71-aberto
+# outra coisa não é música: vai para o Claude, com o som parado, que depois volta sozinho
+python3 -I ilha/claude_de_mentira.py > perguntas.txt 2>&1 & CLAUDE=$!; trap 'kill $CLAUDE' EXIT; adb shell settings put global ilha_api http://10.0.2.2:8098; sleep 1
+fala "coloca um timer de cinco minutos"; log "Tocador *: pause"; confere "tocando=false .*chat=[123]"; for i in $(seq 40); do estado | grep -q "estado=2 .*chat=0" && break; sleep 1; done; confere "estado=2 .*tocando=true .*chat=0"; log "som: soltou, volta=true"; grep -q "pergunta: coloca um timer" perguntas.txt || erro "a pergunta nao chegou"
+# quem já estava pausado continua pausado
+adb shell cmd media_session dispatch pause; confere "tocando=false"; fala "que peixe tem nome de rei"; confere "chat=[123]"; for i in $(seq 40); do estado | grep -q "estado=2 .*chat=0" && break; sleep 1; done; sleep 3; confere "estado=2 .*tocando=false .*chat=0"
 elif [ "$1" = chama ]; then
 # "Claude" dito em voz alta: liga nos ajustes, baixa o reconhecedor e escuta com o microfone de verdade
 python3 -I ilha/claude_de_mentira.py > perguntas.txt 2>&1 & CLAUDE=$!; trap 'kill $CLAUDE' EXIT; adb shell pm grant $P android.permission.RECORD_AUDIO; adb shell settings put global ilha_api http://10.0.2.2:8098; sleep 1
@@ -106,11 +127,12 @@ desce chama; foto 60-chama $T; adb shell input tap $(campo chama); for i in $(se
 adb shell am start -W -n teste.tocador/.Toca; sleep 3; estado | grep -q "escuta=true .*chamadas=0" || erro "parou de escutar em cima de outro app"
 # apagar a tela solta o microfone; ao voltar, em vez do microfone vem uma gravação: "A Cláudia chegou..." e depois "Claude, que horas são agora em Tóquio?"
 adb shell settings put global ilha_escuta http://10.0.2.2:8098/som; adb shell input keyevent 223; confere "escuta=false"; adb shell input keyevent 224; adb shell wm dismiss-keyguard; confere "escuta=true"
-for i in $(seq 60); do estado | grep -q "chamadas=1" && break; sleep .5; done; confere "chamadas=1"; foto 62-chamou; for i in $(seq 40); do estado | grep -q "chat=[23]" && break; sleep .3; done; foto 63-respondeu
+for i in $(seq 60); do estado | grep -q "chamadas=1" && break; sleep .5; done; confere "chamadas=1"; log "Tocador *: pause"; foto 62-chamou; for i in $(seq 40); do estado | grep -q "chat=[23]" && break; sleep .3; done; foto 63-respondeu
 adb logcat -d -v epoch | grep -E "escuta: |voz: |voz da" | tail -12
 D=$(adb logcat -d -v epoch | awk '/escuta: chamaram/{a=$1} /voz da resposta/{b=$1} END{print int(b-a)}'); echo "::notice::da chamada ate a resposta: $D s"; [ "$D" -ge 0 ] && [ "$D" -le 8 ] || erro "demorou $D s para responder"
  cat perguntas.txt; grep -qi "pergunta: .*t[oó]quio" perguntas.txt || erro "a pergunta nao chegou"
 for i in $(seq 40); do estado | grep -q "estado=2 .*chat=0 .*escuta=true" && break; sleep 1; done; confere "estado=2 .*chat=0 .*escuta=true chamadas=1"; adb shell dumpsys window | grep mCurrentFocus | grep -q teste.tocador || erro "saiu do app que estava aberto"
+confere "tocando=true"; log "som: soltou, volta=true"
 echo "::notice::memoria $(adb shell dumpsys meminfo $P | grep -E "TOTAL PSS" | tr -s ' ' | cut -d' ' -f1-4) cpu $(adb shell top -b -n 2 -d 3 | grep barra.ilha | tail -1 | tr -s ' ')"
 elif [ "$1" = extras ]; then
 L=110; lado() { adb shell input swipe $1 $L $2 $L 150; sleep 1; }

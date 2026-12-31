@@ -92,6 +92,8 @@ class Ilha extends FrameLayout {
                 String[] q = Voz.quem(t);
                 ouviu();
                 parcial(q[1]);
+                Pedido p = "google".equals(q[0]) ? null : Pedido.de(q[1]);
+                if (p != null) { postDelayed(manda = () -> { manda = null; if (estado != ABERTA) return; busca.setText(""); s.pedido(p); }, 500); return; }
                 if (q[0] == null && Chat.tem(s)) q[0] = "claude"; // com a chave, vai sozinho
                 if (q[0] == null) { s.adia(); return; } // sem chamar ninguém, a pessoa escolhe no botão
                 // dá tempo de ler o que ela entendeu
@@ -149,7 +151,7 @@ class Ilha extends FrameLayout {
     void perguntas() { paginas.vai(3, false); }
     boolean ouvindo() { return voz.ouvindo(); }
     void calaVoz() { if (manda != null) { removeCallbacks(manda); manda = null; } if (!voz.ouvindo() && !painel.findViewById(R.id.microfone).isActivated()) { busca.setHint(R.string.pergunte); return; } voz.para(); ouviu(); }
-    private void ouviu() { View v = painel.findViewById(R.id.microfone); v.setActivated(false); v.setScaleX(1); v.setScaleY(1); busca.setHint(R.string.pergunte); }
+    private void ouviu() { View v = painel.findViewById(R.id.microfone); v.setActivated(false); v.setScaleX(1); v.setScaleY(1); busca.setHint(R.string.pergunte); post(s::atualiza); }
     private void pesquisa() { String t = busca.getText().toString(); if (t.isBlank()) return; busca.setText(""); s.pesquisa(t); }
     private void botoesNota() {
         boolean tem = nota.length() > 0, volta = !tem && apagada != null;

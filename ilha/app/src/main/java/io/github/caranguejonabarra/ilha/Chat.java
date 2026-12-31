@@ -28,7 +28,8 @@ class Chat {
     String resposta = "";
     private TextToSpeech voz;
     private boolean vozPronta, falou;
-    private AudioFocusRequest foco;
+    private String motor; // null é o motor de voz escolhido no celular
+    static boolean semVoz; // nenhum motor fala português
 
     Chat(Servico s) { this.s = s; }
 
@@ -130,7 +131,8 @@ class Chat {
     }
 
     /** O motor de voz demora a acordar: liga junto com a pergunta, para já estar pronto quando a resposta chegar. */
-    private void ligaVoz() {
+    private void ligaVoz() { motor = null; acorda(); }
+    private void acorda() {
         if (voz != null || !Servico.opcoes(s).getBoolean("com_voz", true)) return;
         TextToSpeech[] v = new TextToSpeech[1];
         voz = v[0] = new TextToSpeech(s, r -> h.post(() -> {
@@ -138,21 +140,23 @@ class Chat {
             int l = r == TextToSpeech.SUCCESS ? voz.setLanguage(new Locale("pt", "BR")) : TextToSpeech.ERROR;
             vozPronta = l >= TextToSpeech.LANG_AVAILABLE;
             Log.i("Ilha", "voz da resposta: " + l);
-            if (!vozPronta) { voz.shutdown(); voz = null; } // tenta outra vez na próxima
-            else voz.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+            if (!vozPronta) {
+                voz.shutdown();
+                voz = null;
+                if (motor == null) { motor = "com.google.android.tts"; acorda(); } else semVoz = true; // o da Samsung pode não ter português; o do Google costuma ter
+            }
+            else { semVoz = false; voz.setOnUtteranceProgressListener(new UtteranceProgressListener() {
                 @Override public void onStart(String i) { h.post(() -> { if (i.equals("" + vez)) falou = true; }); }
                 @Override public void onDone(String i) { h.post(() -> { if (i.equals("" + vez)) acaba(700); }); }
                 @Override public void onError(String i) { h.post(() -> { if (i.equals("" + vez)) paraLer(); }); }
-            });
-        }));
+            }); }
+        }), motor);
     }
     private void diz() {
         if (voz != null && !vozPronta) { int n = vez; long ate = SystemClock.uptimeMillis() + 3000; estado = FALANDO; s.atualiza(); espera(n, ate); return; }
         if (voz == null || !Servico.opcoes(s).getBoolean("com_voz", true)) { paraLer(); return; }
-        AudioAttributes a = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANT).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
-        foco = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(a).setOnAudioFocusChangeListener(x -> {}).build();
-        s.getSystemService(AudioManager.class).requestAudioFocus(foco); // a música abaixa enquanto ele fala
-        voz.setAudioAttributes(a);
+        AudioAttributes a = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
+        voz.setAudioAttributes(a); // no volume da mídia: o de assistente, em alguns celulares, é separado e pode estar no zero
         estado = FALANDO;
         if (voz.speak(resposta, TextToSpeech.QUEUE_FLUSH, null, "" + vez) != TextToSpeech.SUCCESS) paraLer();
         else h.postDelayed(fim, 90000); // se o motor de voz travar, a ilha não fica aberta para sempre
@@ -161,11 +165,10 @@ class Chat {
     private void espera(int n, long ate) {
         h.postDelayed(() -> { if (n != vez) return; if (voz == null || vozPronta) diz(); else if (SystemClock.uptimeMillis() > ate) paraLer(); else espera(n, ate); }, 100);
     }
-    private void paraLer() { soltaFoco(); estado = LENDO; acaba(3000 + 60L * resposta.length()); s.atualiza(); }
+    private void paraLer() { estado = LENDO; acaba(3000 + 60L * resposta.length()); s.atualiza(); }
     private final Runnable fim = this::fecha;
     private void fecha() { if (ocupado()) s.fecha(); }
     private void acaba(long em) { h.removeCallbacks(fim); h.postDelayed(fim, em); }
-    private void soltaFoco() { if (foco != null) { s.getSystemService(AudioManager.class).abandonAudioFocusRequest(foco); foco = null; } }
 
     /** Cala e esquece o que estava a caminho. */
     void para() {
@@ -174,7 +177,6 @@ class Chat {
         if (estado == PARADO) return;
         estado = PARADO;
         if (voz != null) voz.stop();
-        soltaFoco();
     }
     void desliga() { para(); h.removeCallbacksAndMessages(null); if (voz != null) { voz.shutdown(); voz = null; vozPronta = false; } }
 }
