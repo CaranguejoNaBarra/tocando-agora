@@ -1,11 +1,13 @@
 package io.github.caranguejonabarra.ilha;
 
 import android.animation.ValueAnimator;
-import android.content.Context;
+import android.content.*;
 import android.graphics.*;
+import android.net.TrafficStats;
 import android.os.SystemClock;
 import android.util.TypedValue;
 import android.view.*;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.*;
 import android.media.session.PlaybackState;
 import java.util.List;
@@ -13,6 +15,9 @@ import java.util.List;
 /** A pílula preta. A janela tem tamanho fixo; o que cresce e encolhe é o desenho, e só ele recebe toque. */
 class Ilha extends FrameLayout {
     static final int ESCONDIDA = 0, PARADA = 1, ATIVA = 2, AVISO = 3, ABERTA = 4;
+    static final int CARGA = 0, BATERIA = 1, MENSAGEM = 2;
+    private static final float NOME = 104; // o nome de quem mandou mensagem corta aqui
+    private static final int RECADOS = 5; // a última página
     private final Servico s;
     private final View painel;
     private final Paginas paginas;
@@ -30,6 +35,10 @@ class Ilha extends FrameLayout {
     private boolean anda, arrasta;
     private Bitmap capaPronta;
     private float x0, y0;
+    private final EditText busca, nota;
+    private EditText campo;   // o que está sendo digitado
+    private String apagada, nomeFone;
+    private long redeQuando, redeVeio, redeFoi;
 
     Ilha(Servico s) {
         super(s);
@@ -59,7 +68,24 @@ class Ilha extends FrameLayout {
         clique(R.id.versao, () -> { s.fecha(); s.ajustes(); });
         clique(R.id.ajustar, () -> { s.fecha(); s.ajustes(); });
         paginas = painel.findViewById(R.id.paginas);
-        paginas.mudou = this::invalidate;
+        paginas.mudou = () -> { fone(); if (s.escreve && Math.abs(paginas.pos() - Math.round(paginas.pos())) > .3f) s.teclado(false); invalidate(); };
+        clique(R.id.acesa, () -> s.naoApaga(!s.telaAcesa()));
+        busca = painel.findViewById(R.id.busca);
+        nota = painel.findViewById(R.id.nota);
+        for (EditText e : new EditText[]{busca, nota}) e.setOnTouchListener((v, m) -> { if (m.getActionMasked() == MotionEvent.ACTION_UP) { campo = e; e.requestFocus(); s.teclado(true); mostraTeclado(); } return false; });
+        clique(R.id.pesquisar, this::pesquisa);
+        busca.setOnEditorActionListener((v, a, k) -> { if (k == null || k.getAction() == KeyEvent.ACTION_DOWN) pesquisa(); return true; });
+        nota.setText(Servico.opcoes(s).getString("nota", ""));
+        nota.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence t, int a, int b, int c) { }
+            @Override public void onTextChanged(CharSequence t, int a, int b, int c) { }
+            @Override public void afterTextChanged(android.text.Editable t) { Servico.opcoes(s).edit().putString("nota", t.toString()).apply(); if (t.length() > 0) apagada = null; botoesNota(); }
+        });
+        clique(R.id.copiar, () -> { s.getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Nota", nota.getText().toString())); });
+        clique(R.id.limpar, () -> { if (nota.length() == 0 && apagada != null) nota.setText(apagada); else { String t = nota.getText().toString(); nota.setText(""); apagada = t; } botoesNota(); });
+        ViewGroup g = painel.findViewById(R.id.recados);
+        for (int i = 0; i < 3; i++) g.addView(LayoutInflater.from(painel.getContext()).inflate(R.layout.recado, g, false));
+        botoesNota();
         onda = painel.findViewById(R.id.trilha);
         onda.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar b, int p, boolean dedo) { if (dedo) texto(R.id.passou, Tempo.relogio(s.musica.duracao * p / 1000, false)); }
@@ -73,6 +99,24 @@ class Ilha extends FrameLayout {
         });
         setOnClickListener(v -> { if (estado != ABERTA) s.abre(); });
     }
+    private void pesquisa() { String t = busca.getText().toString(); if (t.isBlank()) return; busca.setText(""); s.pesquisa(t); }
+    private void botoesNota() {
+        boolean tem = nota.length() > 0, volta = !tem && apagada != null;
+        texto(R.id.limpar, volta ? "Desfazer" : "Limpar");
+        for (int id : new int[]{R.id.copiar, R.id.limpar}) { View v = painel.findViewById(id); boolean vale = tem || (volta && id == R.id.limpar); v.setEnabled(vale); v.setAlpha(vale ? 1 : .4f); }
+    }
+    private void mostraTeclado() { if (campo != null && hasWindowFocus()) s.getSystemService(InputMethodManager.class).showSoftInput(campo, 0); }
+    @Override public void onWindowFocusChanged(boolean tem) { super.onWindowFocusChanged(tem); if (tem && s.escreve) post(this::mostraTeclado); }
+    /** Digitando, a janela inteira recebe toque: assim tocar fora da ilha fecha, em vez de cair no app de baixo. */
+    void foco(boolean sim) {
+        if (!sim) { s.getSystemService(InputMethodManager.class).hideSoftInputFromWindow(getWindowToken(), 0); if (campo != null) campo.clearFocus(); campo = null; }
+        regiao();
+    }
+    @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        if (e.getKeyCode() == KeyEvent.KEYCODE_BACK && estado == ABERTA) { if (e.getAction() == KeyEvent.ACTION_UP) s.fecha(); return true; }
+        return super.dispatchKeyEvent(e);
+    }
+    private void fone() { mostra(R.id.fone, nomeFone != null && paginas.pos() < .5f); }
     private void clique(int id, Runnable f) { painel.findViewById(id).setOnClickListener(v -> { v.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY); s.adia(); f.run(); }); }
     private void texto(int id, String t) { TextView v = painel.findViewById(id); if (!t.contentEquals(v.getText())) v.setText(t); }
     private void mostra(int id, boolean v) { painel.findViewById(id).setVisibility(v ? VISIBLE : GONE); }
@@ -106,6 +150,8 @@ class Ilha extends FrameLayout {
         View v = painel.findViewById(R.id.vao);
         v.getLayoutParams().width = (int) vao;
         v.requestLayout();
+        // o nome do fone cabe entre a câmera e a bateria
+        ((TextView) painel.findViewById(R.id.fone)).setMaxWidth((int) Math.max(24 * dp, (p.width - 36 * dp - vao) / 2 - 56 * dp));
         mira();
     }
 
@@ -113,7 +159,7 @@ class Ilha extends FrameLayout {
         boolean mudou = novo != estado;
         if (mudou && estado == ESCONDIDA) { setVisibility(VISIBLE); w = vao; h = altura; vw = vh = 0; }
         // abre na página do que está acontecendo
-        if (mudou && novo == ABERTA) paginas.vai(s.musica.tem() ? 0 : s.tempo.tem() || s.crono.tem() ? 1 : 2, false);
+        if (mudou && novo == ABERTA) paginas.vai(estado == AVISO && s.avisoTipo == MENSAGEM ? RECADOS : s.musica.tem() ? 0 : s.tempo.tem() || s.crono.tem() ? 1 : 2, false);
         estado = novo;
         preenche();
         if (novo == ABERTA) painel.setVisibility(VISIBLE);
@@ -126,7 +172,8 @@ class Ilha extends FrameLayout {
             case ESCONDIDA -> 0;
             case PARADA -> vao + 28 * dp;
             case ATIVA -> vao + 2 * Math.max((conta().isEmpty() ? 36 : 52) * dp, conta().isEmpty() ? 0 : letra().measureText(conta().replaceAll("\\d", "0")) + 14 * dp);
-            case AVISO -> vao + 2 * Math.max(letra().measureText("Carregando") + 18 * dp, letra().measureText("100%") + 48 * dp);
+            case AVISO -> vao + 2 * (s.avisoTipo == MENSAGEM ? Math.max(altura + 6 * dp, Math.min(NOME * dp, letra().measureText(s.avisoTexto)) + 18 * dp)
+                : Math.max(letra().measureText(s.avisoTexto) + 18 * dp, letra().measureText("100%") + 48 * dp));
             default -> painel.getLayoutParams().width;
         };
         alvoW = estado == ABERTA || estado == ESCONDIDA ? larga : Math.min(larga + extra, painel.getLayoutParams().width);
@@ -139,6 +186,7 @@ class Ilha extends FrameLayout {
     private void regiao() {
         AttachedSurfaceControl a = getRootSurfaceControl();
         if (a == null) return;
+        if (s.escreve && estado == ABERTA) { a.setTouchableRegion(new Region(0, 0, getWidth(), getHeight())); return; }
         RectF t = new RectF();
         caixa(t, alvoW, alvoH);
         if (estado != ABERTA) t.inset(-6 * dp, -6 * dp);
@@ -200,8 +248,9 @@ class Ilha extends FrameLayout {
         super.dispatchDraw(c);
         if (aberto() > .4f && !s.tocandoAlarme()) { // em que página está
             tinta.setStyle(Paint.Style.FILL);
-            float larg = 3 * 6 * dp + 14 * dp + 2 * 6 * dp, x = r.centerX() - larg / 2, y = topo + painel.getHeight() - 13 * dp;
-            for (int i = 0; i < 3; i++) {
+            int n = paginas.getChildCount();
+            float larg = n * 6 * dp + 14 * dp + (n - 1) * 6 * dp, x = r.centerX() - larg / 2, y = topo + painel.getHeight() - 13 * dp;
+            for (int i = 0; i < n; i++) {
                 float perto = Math.max(0, 1 - Math.abs(i - paginas.pos())), l = (6 + 14 * perto) * dp;
                 tinta.setColor(Color.WHITE);
                 tinta.setAlpha((int) ((80 + 175 * perto) * painel.getAlpha()));
@@ -234,14 +283,22 @@ class Ilha extends FrameLayout {
         float base = y - (tinta.ascent() + tinta.descent()) / 2, esq = r.left + folga + 2 * dp, dir = r.right - folga - 3 * dp;
         if (estado == AVISO) {
             tinta.setColor(Color.WHITE); tinta.setAlpha(a);
-            c.drawText("Carregando", esq + 4 * dp, base, tinta);
+            if (s.avisoTipo == MENSAGEM) {
+                if (s.recado != null && s.recado.icone != null) { s.recado.icone.setBounds((int) esq, (int) (y - lado / 2), (int) (esq + lado), (int) (y + lado / 2)); s.recado.icone.setAlpha(a); s.recado.icone.draw(c); s.recado.icone.setAlpha(255); }
+                tinta.setTextAlign(Paint.Align.RIGHT);
+                c.drawText(android.text.TextUtils.ellipsize(s.avisoTexto, new android.text.TextPaint(tinta), NOME * dp, android.text.TextUtils.TruncateAt.END).toString(), dir - 2 * dp, base, tinta);
+                tinta.setTextAlign(Paint.Align.LEFT);
+                return;
+            }
+            int cor = s.carga <= 20 ? 0xffff6b5e : 0xff4be08a;
+            c.drawText(s.avisoTexto, esq + 4 * dp, base, tinta);
             // pilha com o nível dentro
             float bl = 25 * dp, ba = 12 * dp;
             q.set(dir - bl - 2 * dp, y - ba / 2, dir - 2 * dp, y + ba / 2);
             tinta.setColor(0xff3a3a40); tinta.setAlpha(a);
             c.drawRoundRect(q, 4 * dp, 4 * dp, tinta);
             c.drawRoundRect(q.right + dp, y - 2.5f * dp, q.right + 3 * dp, y + 2.5f * dp, dp, dp, tinta);
-            tinta.setColor(0xff4be08a); tinta.setAlpha(a);
+            tinta.setColor(cor); tinta.setAlpha(a);
             q.right = q.left + Math.max(6 * dp, bl * s.carga / 100f);
             c.drawRoundRect(q, 4 * dp, 4 * dp, tinta);
             tinta.setTextAlign(Paint.Align.RIGHT);
@@ -325,6 +382,12 @@ class Ilha extends FrameLayout {
         painel.findViewById(R.id.lanterna).setContentDescription(s.acesaLanterna ? "Apagar a lanterna" : "Acender a lanterna");
         ((TextView) painel.findViewById(R.id.hora)).setText(android.text.format.DateFormat.getTimeFormat(getContext()).format(new java.util.Date()));
         ((TextView) painel.findViewById(R.id.bateria)).setText(s.carga + "%");
+        ((TextView) painel.findViewById(R.id.bateria)).setTextColor(s.carga <= 20 ? 0xffff6b5e : 0xff4be08a);
+        painel.findViewById(R.id.acesa).setActivated(s.telaAcesa());
+        nomeFone = s.fone();
+        if (nomeFone != null) { texto(R.id.fone, nomeFone); painel.findViewById(R.id.fone).setContentDescription("Som em: " + nomeFone); }
+        fone();
+        recados();
         SeekBar vol = painel.findViewById(R.id.volume);
         if (!arrasta) { vol.setMax(s.volumeMaximo()); vol.setProgress(s.volume()); }
         texto(R.id.nome, m.tem() ? m.nome : "Nada tocando");
@@ -341,6 +404,32 @@ class Ilha extends FrameLayout {
         botao(R.id.segura, !t.pausado(), "Pausar o timer", "Continuar o timer");
         relogios();
     }
+    private void recados() {
+        ViewGroup g = painel.findViewById(R.id.recados);
+        for (int i = 0; i < g.getChildCount(); i++) {
+            View v = g.getChildAt(i);
+            Avisos.Msg m = i < Avisos.lista.size() ? Avisos.lista.get(i) : null;
+            v.setVisibility(m == null ? GONE : VISIBLE);
+            if (m == null) continue;
+            ((ImageView) v.findViewById(R.id.recado_icone)).setImageDrawable(m.icone);
+            ((TextView) v.findViewById(R.id.recado_quem)).setText(m.quem);
+            ((TextView) v.findViewById(R.id.recado_texto)).setText(m.texto.isEmpty() ? m.app : m.texto);
+            v.setOnClickListener(x -> { s.fecha(); Avisos.abre(m); });
+        }
+        boolean liga = Avisos.eu == null;
+        mostra(R.id.sem_recado, Avisos.lista.isEmpty());
+        texto(R.id.sem_recado, liga ? "Toque para ligar as mensagens" : "Nenhuma mensagem nova");
+        painel.findViewById(R.id.sem_recado).setOnClickListener(liga ? x -> { s.fecha(); s.ajustes(); } : null);
+    }
+    /** Mede a cada segundo, só com a ilha aberta. */
+    private void rede() {
+        long agora = SystemClock.elapsedRealtime(), veio = TrafficStats.getTotalRxBytes(), foi = TrafficStats.getTotalTxBytes(), t = agora - redeQuando;
+        if (t < 900) return;
+        if (t < 3000) texto(R.id.rede, "↓ " + ritmo((veio - redeVeio) * 1000 / t) + "\n↑ " + ritmo((foi - redeFoi) * 1000 / t));
+        else texto(R.id.rede, "↓ …\n↑ …");
+        redeQuando = agora; redeVeio = veio; redeFoi = foi;
+    }
+    private static String ritmo(long b) { b = Math.max(0, b); return b < 1000000 ? b / 1000 + " KB/s" : String.format(new java.util.Locale("pt", "BR"), "%.1f MB/s", b / 1e6); }
     private void extra(int id, PlaybackState.CustomAction a) {
         ImageButton b = painel.findViewById(id);
         android.graphics.drawable.Drawable d = a == null ? null : s.musica.icone(a);
@@ -360,6 +449,7 @@ class Ilha extends FrameLayout {
     void relogios() {
         invalidate();
         if (estado != ABERTA) return;
+        rede();
         if (s.crono.tem()) texto(R.id.passando, Tempo.relogio(s.crono.passou(), false));
         if (s.tempo.tem()) texto(R.id.falta, Tempo.relogio(s.tempo.falta(), true));
         if (s.musica.tem() && s.musica.duracao > 0 && !arrasta) {
@@ -378,9 +468,9 @@ class Ilha extends FrameLayout {
     }
     @Override public boolean onTouchEvent(MotionEvent e) {
         int q = e.getActionMasked();
-        if (q == MotionEvent.ACTION_OUTSIDE) { if (estado == ABERTA) s.fecha(); return true; }
+        if (q == MotionEvent.ACTION_OUTSIDE) { if (estado == ABERTA && !s.escreve) s.fecha(); /* digitando, o toque de fora é no teclado */ return true; }
         if (estado == ABERTA) {
-            if (q == MotionEvent.ACTION_DOWN) return true;
+            if (q == MotionEvent.ACTION_DOWN) { caixa(r, w, h); if (!r.contains(e.getX(), e.getY())) s.fecha(); return true; }
             if (q == MotionEvent.ACTION_MOVE && y0 - e.getRawY() > 20 * dp && y0 - e.getRawY() > Math.abs(e.getRawX() - x0)) s.fecha();
             return true;
         }
@@ -390,12 +480,12 @@ class Ilha extends FrameLayout {
     private int telaLarga() { return getWidth(); }
     /** Para o teste automático: em que pé está e onde ficam os botões. */
     void conta(java.io.PrintWriter p) {
-        p.println("ILHA estado=" + estado + " musica=" + s.musica.nome + " tocando=" + s.musica.tocando() + " timer=" + (s.tempo.tem() ? s.tempo.falta() / 1000 : -1) + " alarme=" + s.tocandoAlarme() + " carga=" + s.carga + " crono=" + (s.crono.tem() ? s.crono.passou() / 1000 : -1) + " lanterna=" + s.acesaLanterna);
+        p.println("ILHA estado=" + estado + " musica=" + s.musica.nome + " tocando=" + s.musica.tocando() + " timer=" + (s.tempo.tem() ? s.tempo.falta() / 1000 : -1) + " alarme=" + s.tocandoAlarme() + " carga=" + s.carga + " crono=" + (s.crono.tem() ? s.crono.passou() / 1000 : -1) + " lanterna=" + s.acesaLanterna + " aviso=" + s.avisoTipo + " acesa=" + s.telaAcesa() + " escreve=" + s.escreve + " nota=" + nota.length() + " recados=" + Avisos.lista.size());
         p.println("ILHA pilula " + (int) meio + " " + (int) (topo + altura / 2) + " tamanho " + (int) w + "x" + (int) h);
         if (estado == ABERTA) aperto(painel, p);
         p.println("ILHA pagina=" + paginas.atual());
         int[] o = new int[2];
-        for (int id : new int[]{R.id.tocar, R.id.proxima, R.id.anterior, R.id.m1, R.id.m5, R.id.mais, R.id.segura, R.id.cancela, R.id.para, R.id.lanterna, R.id.print, R.id.bloquear, R.id.cronometro, R.id.crono_segura, R.id.crono_zera, R.id.versao, R.id.extra1, R.id.extra2, R.id.ajustar}) {
+        for (int id : new int[]{R.id.tocar, R.id.proxima, R.id.anterior, R.id.m1, R.id.m5, R.id.mais, R.id.segura, R.id.cancela, R.id.para, R.id.lanterna, R.id.print, R.id.bloquear, R.id.cronometro, R.id.crono_segura, R.id.crono_zera, R.id.versao, R.id.extra1, R.id.extra2, R.id.ajustar, R.id.acesa, R.id.rede, R.id.busca, R.id.pesquisar, R.id.nota, R.id.copiar, R.id.limpar, R.id.recados, R.id.fone}) {
             View v = painel.findViewById(id);
             v.getLocationOnScreen(o);
             if (v.isShown() && o[0] >= 0 && o[0] < telaLarga()) p.println("ILHA " + getResources().getResourceEntryName(id) + " " + (o[0] + v.getWidth() / 2) + " " + (o[1] + v.getHeight() / 2));
@@ -405,7 +495,7 @@ class Ilha extends FrameLayout {
     private void aperto(View v, java.io.PrintWriter p) {
         if (v.getVisibility() != VISIBLE) return;
         String n = v.getId() > 0 ? getResources().getResourceEntryName(v.getId()) : v.getClass().getSimpleName();
-        if (v instanceof TextView x && x.getLayout() != null && v.getId() != R.id.nome && v.getId() != R.id.artista
+        if (v instanceof TextView x && x.getLayout() != null && v.getId() != R.id.nome && v.getId() != R.id.artista && v.getId() != R.id.recado_quem && v.getId() != R.id.recado_texto && v.getId() != R.id.fone && !(v instanceof EditText)
             && (x.getLayout().getEllipsisCount(0) > 0 || x.getLayout().getLineWidth(0) > x.getWidth() - x.getTotalPaddingLeft() - x.getTotalPaddingRight() + 1 || x.getLayout().getHeight() > x.getHeight() + 1)) p.println("ILHA APERTO cortado " + n + " " + x.getText());
         if (!(v instanceof ViewGroup g)) return;
         for (int i = 0; i < g.getChildCount(); i++) {

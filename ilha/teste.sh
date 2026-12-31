@@ -3,6 +3,7 @@
 #   musica   música, volume, carregamento, toque passando para o app de baixo (câmera no meio, tela do tamanho de um A06, letra grande)
 #   timer    timer até o fim, cronômetro, lanterna, print, bloqueio
 #   bloqueio some na tela de bloqueio, menos quando o timer acaba
+#   extras   Google, nota, mensagens, fone, tela acesa, bateria
 #   atualiza instala a versão velha e deixa o app se atualizar, sem perder as permissões
 P=io.github.caranguejonabarra.ilha; mkdir -p fotos
 foto() { adb exec-out screencap -p > fotos/$1.png # e uma versão pequena no log, para quem não consegue baixar o anexo
@@ -15,7 +16,7 @@ toca() { xy=$(estado | grep "^ILHA $1 " | cut -d' ' -f3,4); [ -n "$xy" ] || erro
 folgado() { ! estado | grep APERTO || erro "tem coisa cortada ou sobreposta em $1"; }
 log() { for i in $(seq 10); do adb logcat -d | grep -qE "$1" && return; sleep .5; done; erro "nao chegou $1"; }
 adb shell settings put global hide_error_dialogs 1
-if [ "$1" = musica ]; then adb shell cmd overlay enable com.android.internal.display.cutout.emulation.tall; adb shell wm size 720x1600; adb shell wm density 300; adb shell settings put system font_scale 1.3; sleep 4; fi
+if [ "$1" = musica ] || [ "$1" = extras ]; then adb shell cmd overlay enable com.android.internal.display.cutout.emulation.tall; adb shell wm size 720x1600; adb shell wm density 300; adb shell settings put system font_scale 1.3; sleep 4; fi
 adb install -r ilha.apk && adb install -r tocador.apk || exit 1
 adb shell dumpsys battery unplug
 versao() { adb shell dumpsys package $P | grep -oE "versionCode=[0-9]+" | head -1 | cut -d= -f2; }
@@ -72,6 +73,24 @@ confere "estado=0 "; foto 16-bloqueio $T; sleep 3; estado | grep -q "estado=0 " 
 for i in $(seq 75); do estado | grep -q "alarme=true" && break; sleep 1; done; confere "estado=4 .*alarme=true"; sleep 1; foto 17-acabou-bloqueado $T
 toca para; confere "estado=0 .*alarme=false"
 adb shell input keyevent 224; adb shell wm dismiss-keyguard; sleep 2; adb shell input text 1234; adb shell input keyevent 66; confere "estado=1 "; foto 18-desbloqueado $T
+elif [ "$1" = extras ]; then
+L=110; lado() { adb shell input swipe $1 $L $2 $L 150; sleep 1; }
+adb shell cmd notification allow_listener $P/$P.Avisos; sleep 2
+adb shell settings put global ilha_fone "'Galaxy Buds2 Pro'"; adb shell am start -W -n teste.tocador/.Toca; confere "estado=2 musica=Mar"
+toca pilula; confere "pagina=0"; sleep 1; estado | grep -q "ILHA fone" || erro "o fone nao apareceu"; foto 20-fone; folgado fone
+lado 550 150; confere "pagina=1"; estado | grep -q "ILHA fone" && erro "o fone so devia aparecer na musica"
+lado 550 150; confere "pagina=2"; toca acesa; confere "acesa=true"; adb shell dumpsys power | grep -q "ilha:acesa" || erro "nao segurou a tela"; sleep 2; foto 21-atalhos; folgado atalhos
+toca acesa; confere "acesa=false"; adb shell dumpsys power | grep -q "ilha:acesa" && erro "nao soltou a tela"
+lado 550 150; confere "pagina=3"; folgado google; toca busca; confere "escreve=true"; sleep 2; foto 22-google $T; adb shell dumpsys input_method | grep -q "mInputShown=true" || erro "o teclado nao abriu"
+adb shell input text ondas; sleep 10; estado | grep -q "estado=4 .*escreve=true" || erro "fechou enquanto digitava"
+adb shell input keyevent 66; log "act=android.intent.action.WEB_SEARCH"; confere "estado=2 .*escreve=false"; sleep 4; foto 23-pesquisou $T
+adb shell input keyevent 3; sleep 1; toca pilula; for i in 1 2 3 4; do lado 550 150; done; confere "pagina=4"; toca nota; confere "escreve=true"; sleep 2; adb shell input text "comprar%spao"; confere "nota=11 "; sleep 1; foto 24-nota $T
+adb shell input tap 360 800; confere "estado=2 .*escreve=false" # tocar fora fecha, mesmo digitando
+toca pilula; for i in 1 2 3 4; do lado 550 150; done; toca limpar; confere "nota=0 "; toca limpar; confere "nota=11 "; toca copiar; sleep 1; foto 25-nota; folgado nota
+adb shell input tap 360 1500; confere "estado=2 "
+adb shell "cmd notification post -t 'Ana Clara do trabalho novo' a1 'Oi, vai na praia hoje?'"; confere "estado=3 .*aviso=2.*recados=[1-9]"; sleep 1; foto 26-mensagem
+toca pilula; confere "pagina=5"; sleep 1; foto 27-mensagens; folgado mensagens; adb shell input tap 360 1500; confere "estado=2 "
+adb shell dumpsys battery unplug; adb shell dumpsys battery set level 25; sleep 6; adb shell dumpsys battery set level 20; confere "estado=3 .*carga=20.*aviso=1"; sleep 1; foto 28-bateria; confere "estado=2 "
 else
 botao() { for t in $(seq 12); do adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; adb shell cat /sdcard/u.xml > u.xml
   xy=$(python3 -I -c "

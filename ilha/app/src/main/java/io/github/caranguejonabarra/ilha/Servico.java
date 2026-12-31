@@ -1,7 +1,7 @@
 package io.github.caranguejonabarra.ilha;
 
 import android.accessibilityservice.AccessibilityService;
-import android.app.KeyguardManager;
+import android.app.*;
 import android.content.*;
 import android.content.res.Configuration;
 import android.graphics.*;
@@ -28,6 +28,12 @@ public class Servico extends AccessibilityService {
     private String luzTraseira;
     private boolean oculta; // escondida um instante para não sair no print
     int carga;
+    private int cargaAntes = -1;
+    int avisoTipo;            // o que a pílula está avisando
+    String avisoTexto = "";
+    Avisos.Msg recado;
+    boolean escreve;          // o teclado está aberto para um campo da ilha
+    private PowerManager.WakeLock vigilia; // segura a tela acesa
     private Ilha ilha;
     private WindowManager.LayoutParams p;
     private Bitmap ultimaCapa;
@@ -47,10 +53,18 @@ public class Servico extends AccessibilityService {
     private final BroadcastReceiver sistema = new BroadcastReceiver() {
         @Override public void onReceive(Context c, Intent i) {
             switch (String.valueOf(i.getAction())) {
-                case Intent.ACTION_BATTERY_CHANGED -> carga = i.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) * 100 / Math.max(1, i.getIntExtra(BatteryManager.EXTRA_SCALE, 100));
+                case Intent.ACTION_BATTERY_CHANGED -> {
+                    int antes = cargaAntes;
+                    cargaAntes = carga = i.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) * 100 / Math.max(1, i.getIntExtra(BatteryManager.EXTRA_SCALE, 100));
+                    boolean ligada = i.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0;
+                    if (antes < 0 || !opcoes(c).getBoolean("com_bateria", true)) break;
+                    if (!ligada && antes > 20 && carga <= 20) avisa(Ilha.BATERIA, "Bateria fraca", 6000);
+                    else if (ligada && antes < 100 && carga == 100) avisa(Ilha.BATERIA, "Completa", 6000);
+                    else if (ligada && antes < 80 && carga >= 80) avisa(Ilha.BATERIA, "Já deu 80%", 6000);
+                }
                 case Intent.ACTION_POWER_CONNECTED -> { if (opcoes(c).getBoolean("com_carga", true)) avisaCarga(); }
                 case Intent.ACTION_POWER_DISCONNECTED -> { h.removeCallbacks(tiraAviso); tiraAviso.run(); }
-                case Intent.ACTION_SCREEN_OFF -> { acesa = false; if (alarme) silencio(); aberta = false; atualiza(); }
+                case Intent.ACTION_SCREEN_OFF -> { acesa = false; naoApaga(false); if (alarme) silencio(); aberta = false; atualiza(); }
                 case Intent.ACTION_USER_PRESENT -> atualiza();
                 case Intent.ACTION_SCREEN_ON -> { acesa = true; atualiza(); Atualiza.procura(c, false); }
             }
@@ -86,6 +100,7 @@ public class Servico extends AccessibilityService {
             for (String i : k.getCameraIdList()) if (Boolean.TRUE.equals(k.getCameraCharacteristics(i).get(CameraCharacteristics.FLASH_INFO_AVAILABLE))) { luzTraseira = i; break; }
         } catch (CameraAccessException | RuntimeException e) { Log.w("Ilha", "lanterna: " + e); }
         k.registerTorchCallback(flash, h);
+        getSystemService(AudioManager.class).registerAudioDeviceCallback(fones, h);
         Atualiza.procura(this, false);
         if (tempo.venceu()) acabou();
         Log.i("Ilha", "ilha no ar");
@@ -98,6 +113,9 @@ public class Servico extends AccessibilityService {
         silencio();
         h.removeCallbacksAndMessages(null);
         musica.desliga();
+        getSystemService(AudioManager.class).unregisterAudioDeviceCallback(fones);
+        if (vigilia != null) { vigilia.release(); vigilia = null; }
+        escreve = false;
         getSystemService(CameraManager.class).unregisterTorchCallback(flash);
         h.removeCallbacksAndMessages(null);
         unregisterReceiver(sistema);
@@ -137,6 +155,7 @@ public class Servico extends AccessibilityService {
         if (trancada) { aberta = aviso = false; if (acesa) h.postDelayed(destrancou, 400); }
         int e = trancada || (deitada && !alarme) || oculta ? Ilha.ESCONDIDA : aberta ? Ilha.ABERTA : aviso ? Ilha.AVISO : toca || tempo.tem() || crono.tem() ? Ilha.ATIVA
             : opcoes(this).getBoolean("parada", true) ? Ilha.PARADA : Ilha.ESCONDIDA;
+        if (escreve && e != Ilha.ABERTA) teclado(false);
         ilha.vai(e);
         if (trancada) ilha.some();
         agenda();
@@ -149,12 +168,13 @@ public class Servico extends AccessibilityService {
         boolean ondas = e == Ilha.ATIVA && musica.tocando() && !tempo.tem() && !crono.tem();
         if (ondas) h.postDelayed(passo, 66);
         else if ((tempo.tem() && !tempo.pausado()) || crono.anda() || (e == Ilha.ABERTA && musica.tocando())) h.postDelayed(passo, 250);
+        else if (e == Ilha.ABERTA) h.postDelayed(passo, 1000); // hora e velocidade da internet
     }
 
     void abre() { aberta = true; h.removeCallbacks(tiraAviso); aviso = false; atualiza(); adia(); }
     void fecha() { if (alarme) return; h.removeCallbacks(some); aberta = false; atualiza(); }
     /** Fecha sozinha se ninguém mexer. */
-    void adia() { h.removeCallbacks(some); h.postDelayed(some, 8000); }
+    void adia() { h.removeCallbacks(some); if (!escreve) h.postDelayed(some, 8000); }
     void ajustes() { startActivity(new Intent(this, Tela.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
 
     private final CameraManager.TorchCallback flash = new CameraManager.TorchCallback() {
@@ -180,11 +200,62 @@ public class Servico extends AccessibilityService {
     void avisaCarga() {
         Intent i = registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         if (i != null) carga = i.getIntExtra(BatteryManager.EXTRA_LEVEL, 0) * 100 / Math.max(1, i.getIntExtra(BatteryManager.EXTRA_SCALE, 100));
-        if (aberta) return;
+        avisa(Ilha.CARGA, "Carregando", 4000);
+    }
+    private void avisa(int tipo, String texto, long dura) {
+        if (aberta || ilha == null) return;
+        avisoTipo = tipo;
+        avisoTexto = texto;
         aviso = true;
         h.removeCallbacks(tiraAviso);
-        h.postDelayed(tiraAviso, 4000);
+        h.postDelayed(tiraAviso, dura);
         atualiza();
+    }
+    void mensagem(Avisos.Msg m) {
+        if (!opcoes(this).getBoolean("com_mensagem", true)) return;
+        recado = m;
+        avisa(Ilha.MENSAGEM, m.quem, 5000);
+    }
+
+    boolean telaAcesa() { return vigilia != null; }
+    /** Vale até a pessoa desligar aqui ou apagar a tela no botão. */
+    void naoApaga(boolean sim) {
+        if (sim == (vigilia != null)) return;
+        if (sim) { vigilia = getSystemService(PowerManager.class).newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK, "ilha:acesa"); vigilia.acquire(); }
+        else { vigilia.release(); vigilia = null; }
+        atualiza();
+    }
+
+    /** O nome do fone (ou caixa) ligado, ou null. */
+    String fone() {
+        for (AudioDeviceInfo d : getSystemService(AudioManager.class).getDevices(AudioManager.GET_DEVICES_OUTPUTS)) switch (d.getType()) {
+            case AudioDeviceInfo.TYPE_BLUETOOTH_A2DP, AudioDeviceInfo.TYPE_BLE_HEADSET, AudioDeviceInfo.TYPE_BLE_SPEAKER -> { return d.getProductName().toString(); }
+            case AudioDeviceInfo.TYPE_WIRED_HEADPHONES, AudioDeviceInfo.TYPE_WIRED_HEADSET, AudioDeviceInfo.TYPE_USB_HEADSET -> { return "Com fio"; }
+        }
+        return android.provider.Settings.Global.getString(getContentResolver(), "ilha_fone"); // só existe no teste automático
+    }
+    private final AudioDeviceCallback fones = new AudioDeviceCallback() {
+        @Override public void onAudioDevicesAdded(AudioDeviceInfo[] d) { atualiza(); }
+        @Override public void onAudioDevicesRemoved(AudioDeviceInfo[] d) { atualiza(); }
+    };
+
+    /** Para digitar, a janela precisa do foco; fora disso ela nunca o tira do app de baixo. */
+    void teclado(boolean sim) {
+        if (ilha == null || escreve == sim) return;
+        escreve = sim;
+        if (sim) p.flags &= ~WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE; else p.flags |= WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE;
+        getSystemService(WindowManager.class).updateViewLayout(ilha, p);
+        ilha.foco(sim);
+        if (aberta) adia();
+    }
+    void pesquisa(String t) {
+        t = t.trim();
+        if (t.isEmpty()) return;
+        fecha();
+        Intent i = new Intent(Intent.ACTION_WEB_SEARCH).setPackage("com.google.android.googlequicksearchbox").putExtra(SearchManager.QUERY, t).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try { startActivity(i); return; } catch (RuntimeException e) { Log.i("Ilha", "sem o app do Google: " + e); }
+        try { startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.google.com/search?q=" + android.net.Uri.encode(t))).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+        catch (RuntimeException e) { Toast.makeText(this, "Não achei um navegador para abrir", Toast.LENGTH_SHORT).show(); }
     }
 
     boolean tocandoAlarme() { return alarme; }

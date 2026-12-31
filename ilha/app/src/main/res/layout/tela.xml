@@ -16,7 +16,7 @@
     </LinearLayout>
     <LinearLayout android:id="@+id/passo2" style="@style/Cartao" >
         <TextView style="@style/Titulo" android:text="2. Mostrar a música"/>
-        <TextView android:id="@+id/passo2_texto" style="@style/Texto" android:text="O Android só conta o que está tocando para quem tem acesso às notificações. A Ilha não recebe nenhuma delas."/>
+        <TextView android:id="@+id/passo2_texto" style="@style/Texto" android:text="O Android só conta o que está tocando para quem tem acesso às notificações. Este acesso é só para a música: nenhuma notificação chega à Ilha por ele."/>
         <Button android:id="@+id/liga_musica" style="@style/Acao" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="14dp" android:text="Permitir" android:textAllCaps="false" android:stateListAnimator="@null" />
     </LinearLayout>
     <LinearLayout android:id="@+id/preso" style="@style/Cartao" >
@@ -30,6 +30,12 @@
         <Button android:id="@+id/atualizar" style="@style/Acao" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="14dp" android:text="Procurar versão nova" android:textAllCaps="false" android:stateListAnimator="@null" />
     </LinearLayout>
     <LinearLayout android:id="@+id/ajustes" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+    <LinearLayout style="@style/Cartao">
+        <TextView style="@style/Titulo" android:text="Mensagens na ilha"/>
+        <TextView android:id="@+id/recado_explica" style="@style/Texto"/>
+        <Switch android:id="@+id/com_mensagem" style="@style/Chave" android:text="Avisar quando chegar mensagem"/>
+        <Button android:id="@+id/liga_mensagem" style="@style/Acao" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="14dp" android:text="Permitir" android:textAllCaps="false" android:stateListAnimator="@null" />
+    </LinearLayout>
     <LinearLayout style="@style/Cartao">
         <TextView style="@style/Titulo" android:text="Tamanho e posição"/>
         <TextView style="@style/Texto" android:text="Olhe para o topo da tela: ela muda na hora."/>
@@ -60,13 +66,14 @@
         <Switch android:id="@+id/parada" style="@style/Chave" android:text="Sempre, mesmo sem nada acontecendo"/>
         <Switch android:id="@+id/com_musica" style="@style/Chave" android:text="Quando toca música"/>
         <Switch android:id="@+id/com_carga" style="@style/Chave" android:text="Quando liga o carregador"/>
+        <Switch android:id="@+id/com_bateria" style="@style/Chave" android:text="Quando a bateria chega em 20%, 80% e 100%"/>
         <Button android:id="@+id/testa" style="@style/Acao" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="14dp" android:text="Ver o aviso do carregador" android:textAllCaps="false" android:stateListAnimator="@null" />
     </LinearLayout>
     <LinearLayout style="@style/Cartao">
         <TextView style="@style/Titulo" android:text="Como usar"/>
         <TextView style="@style/Texto" android:text="Toque na ilha para abrir."/>
         <TextView style="@style/Texto" android:text="Deslize para cima, ou toque fora, para fechar."/>
-        <TextView style="@style/Texto" android:text="Arraste para o lado para trocar entre música, timer e atalhos."/>
+        <TextView style="@style/Texto" android:text="Arraste para o lado para trocar de página: música, timer, atalhos, Google, nota e mensagens."/>
         <TextView style="@style/Texto" android:text="Com o celular deitado e na tela de bloqueio ela se esconde."/>
     </LinearLayout>
     </LinearLayout>

@@ -3,7 +3,10 @@
     <LinearLayout android:id="@+id/faixa" android:layout_width="match_parent" android:layout_height="30dp" android:gravity="center_vertical" android:layout_marginBottom="8dp">
         <TextView android:id="@+id/hora" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:singleLine="true" android:textColor="#ffffff" android:textSize="15dp" android:fontFamily="sans-serif-medium"/>
         <Space android:id="@+id/vao" android:layout_width="30dp" android:layout_height="1dp"/>
-        <TextView android:id="@+id/bateria" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="end" android:singleLine="true" android:textColor="#4be08a" android:textSize="15dp" android:fontFamily="sans-serif-medium"/>
+        <LinearLayout android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:gravity="end|center_vertical">
+        <TextView android:id="@+id/fone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="10dp" android:drawableStart="@drawable/fone_p" android:drawablePadding="4dp" android:gravity="center_vertical" android:singleLine="true" android:ellipsize="end" android:textColor="#ffffff" android:textSize="13dp"/>
+        <TextView android:id="@+id/bateria" android:layout_width="wrap_content" android:layout_height="wrap_content" android:singleLine="true" android:textColor="#4be08a" android:textSize="15dp" android:fontFamily="sans-serif-medium"/>
+        </LinearLayout>
     </LinearLayout>
     <TextView android:id="@+id/versao" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginBottom="12dp" android:padding="12dp" android:gravity="center" android:background="@drawable/amarelo" android:text="Tem versão nova. Toque para atualizar" android:textColor="@color/noite" android:textSize="16sp" android:fontFamily="sans-serif-medium"/>
     <io.github.caranguejonabarra.ilha.Paginas android:id="@+id/paginas" android:layout_width="match_parent" android:layout_height="wrap_content">
@@ -64,6 +67,25 @@
             <ImageView android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/volume" android:importantForAccessibility="no"/>
             <SeekBar android:id="@+id/volume" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:progressDrawable="@drawable/trilho" android:thumb="@drawable/dedo" android:splitTrack="false" android:background="@null" android:contentDescription="Volume"/>
         </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+            <TextView android:id="@+id/acesa" style="@style/Ferramenta" android:layout_width="wrap_content" android:layout_weight="0" android:layout_marginStart="0dp" android:minHeight="48dp" android:paddingStart="16dp" android:paddingEnd="16dp" android:text="Manter a tela acesa"/>
+            <TextView android:id="@+id/rede" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="end" android:lines="2" android:textColor="@color/cinza" android:textSize="13dp" android:fontFeatureSettings="tnum"/>
+        </LinearLayout>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
+            <EditText android:id="@+id/busca" style="@style/Campo" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:singleLine="true" android:hint="Pesquisar no Google" android:inputType="text" android:imeOptions="actionSearch|flagNoExtractUi"/>
+            <ImageButton android:id="@+id/pesquisar" style="@style/Icone" android:layout_marginStart="4dp" android:src="@drawable/lupa" android:contentDescription="Pesquisar no Google"/>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+            <EditText android:id="@+id/nota" style="@style/Campo" android:layout_width="match_parent" android:layout_height="wrap_content" android:minLines="2" android:maxLines="4" android:gravity="top|start" android:hint="Anote aqui. Fica guardado sozinho." android:inputType="textMultiLine|textCapSentences" android:imeOptions="flagNoExtractUi"/>
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp">
+                <TextView android:id="@+id/copiar" style="@style/Minutos" android:layout_marginStart="0dp" android:text="Copiar"/>
+                <TextView android:id="@+id/limpar" style="@style/Minutos" android:layout_marginStart="8dp" android:text="Limpar"/>
+            </LinearLayout>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+            <TextView android:id="@+id/sem_recado" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" android:gravity="center" android:textColor="@color/cinza" android:textSize="16sp"/>
+            <LinearLayout android:id="@+id/recados" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/>
         </LinearLayout>
     </io.github.caranguejonabarra.ilha.Paginas>
     <Space android:id="@+id/pontinhos" android:layout_width="1dp" android:layout_height="26dp"/>

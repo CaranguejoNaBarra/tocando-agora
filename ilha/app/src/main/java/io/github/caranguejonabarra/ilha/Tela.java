@@ -20,11 +20,8 @@ public class Tela extends Activity {
         super.onCreate(b);
         setContentView(R.layout.tela);
         findViewById(R.id.liga_ilha).setOnClickListener(v -> abre(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
-        findViewById(R.id.liga_musica).setOnClickListener(v -> {
-            ComponentName o = new ComponentName(this, Ouvinte.class);
-            if (!abre(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, o.flattenToString())))
-                abre(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
-        });
+        findViewById(R.id.liga_musica).setOnClickListener(v -> acesso(Ouvinte.class));
+        findViewById(R.id.liga_mensagem).setOnClickListener(v -> acesso(Avisos.class));
         findViewById(R.id.libera).setOnClickListener(v -> abre(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))));
         findViewById(R.id.testa).setOnClickListener(v -> { if (Servico.eu != null) Servico.eu.avisaCarga(); });
         for (int i = 0; i < 3; i++) {
@@ -37,7 +34,13 @@ public class Tela extends Activity {
         chave(R.id.parada, "parada");
         chave(R.id.com_musica, "com_musica");
         chave(R.id.com_carga, "com_carga");
+        chave(R.id.com_bateria, "com_bateria");
+        chave(R.id.com_mensagem, "com_mensagem");
         findViewById(R.id.atualizar).setOnClickListener(v -> { if (Atualiza.estado == Atualiza.TEM || (Atualiza.estado == Atualiza.FALHOU && Atualiza.nova > 0)) Atualiza.instala(this); else Atualiza.procura(this, true); confere(); });
+    }
+    private void acesso(Class<?> c) {
+        if (!abre(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, new ComponentName(this, c).flattenToString())))
+            abre(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
     }
     private int medida(int n) { return Servico.opcoes(this).getInt(NOMES[n], 0); }
     private void ajusta(int n, int v) {
@@ -64,6 +67,10 @@ public class Tela extends Activity {
         mostra(R.id.passo2, !musica);
         mostra(R.id.preso, !ilha || !musica);
         mostra(R.id.ajustes, ilha);
+        boolean le = getSystemService(NotificationManager.class).isNotificationListenerAccessGranted(new ComponentName(this, Avisos.class));
+        texto(R.id.recado_explica, le ? "Aparece quem mandou. Toque na ilha para ler e abrir." : "Opcional. Mostra quem mandou mensagem. Para isso a Ilha passa a ler suas notificações. Elas não saem do celular.");
+        mostra(R.id.com_mensagem, le);
+        mostra(R.id.liga_mensagem, !le);
         ((TextView) findViewById(R.id.situacao)).setText(ilha && musica ? "Tudo ligado. Ela está ali em cima." : ilha ? "Ela já está ali em cima. Falta só a música." : musica ? "Falta um passo para ela aparecer." : "Música, timer e atalhos em volta da câmera. Faltam dois passos.");
         String v = "Você está na versão " + Atualiza.atual(this) + ".", d, b = "Procurar versão nova";
         switch (Atualiza.estado) {
