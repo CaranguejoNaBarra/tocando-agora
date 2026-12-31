@@ -10,3 +10,7 @@ Para fazer depois:
 Em andamento:
 
 - **24. Ilha do Android**: uma bolinha no topo da tela com música, timer e carregamento. (APK, pasta `ilha/`)
+
+Para mexer outro dia na Ilha:
+
+- **"Claude, toca ..." no Spotify de verdade** (versão 1.44): no celular ele só abre a busca, não toca sozinho. O código está em `Musica.java` (`toca`, `confere`, `abreBusca`). Falta saber se o pedido por dentro (`playFromSearch`) foi ignorado ou se o Spotify estava fechado.
