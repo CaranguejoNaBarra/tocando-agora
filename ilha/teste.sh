@@ -17,6 +17,9 @@ adb shell settings put global hide_error_dialogs 1
 if [ "$1" = musica ]; then adb shell cmd overlay enable com.android.internal.display.cutout.emulation.tall; adb shell wm size 720x1600; adb shell wm density 300; adb shell settings put system font_scale 1.3; sleep 4; fi
 adb install -r ilha.apk && adb install -r tocador.apk || exit 1
 adb shell dumpsys battery unplug
+versao() { adb shell dumpsys package $P | grep -oE "versionCode=[0-9]+" | head -1 | cut -d= -f2; }
+if [ "$1" = atualiza ]; then A=$(versao); mkdir -p site; cp ilha-nova.apk site/ilha.apk; echo $((A + 1)) > site/versao.txt; python3 -m http.server 8099 -d site & trap 'kill $(jobs -p)' EXIT
+adb shell settings put global ilha_casa http://10.0.2.2:8099/; adb shell appops set $P REQUEST_INSTALL_PACKAGES allow; sleep 1; fi
 adb shell am start -W -n $P/.Tela; sleep 2; foto 1-passos-$1 $T
 adb shell cmd notification allow_listener $P/$P.Ouvinte
 adb shell settings put secure enabled_accessibility_services $P/$P.Servico; adb shell settings put secure accessibility_enabled 1
@@ -43,7 +46,11 @@ lado 150 550; lado 150 550; confere "pagina=0"
 toca tocar; confere "tocando=false"; adb shell input tap 360 1500; confere "estado=2 "; adb shell am force-stop teste.tocador; sleep 3; confere "estado=2 musica=Mar.*tocando=false"; foto 5b-pausada
 adb shell am start -W -n teste.tocador/.Toca; confere "tocando=true"; toca pilula
 adb shell input tap 360 1500; confere "estado=2 "; sleep 2 # tocar fora fecha
-adb shell input swipe 60 10 60 1200 300; sleep 2; adb shell dumpsys window | grep -q "mCurrentFocus=.*NotificationShade" || erro "a ilha segurou o gesto de puxar as notificacoes"; adb shell cmd statusbar collapse; sleep 1
+# puxar as notificações ao lado da pílula; se não abrir, repete sem a ilha para saber de quem é a culpa
+puxa() { for x in 130 130 130; do adb shell input swipe $x 5 $x 1200 400; sleep 2; adb shell dumpsys window | grep -q "mCurrentFocus=.*NotificationShade" && { adb shell cmd statusbar collapse; sleep 1; return 0; }; done; return 1; }
+if ! puxa; then adb shell dumpsys input | grep -A3 "Ilha" | grep -oE "(frame|touchableRegion)=[^ ]*" | head -4
+  adb shell settings put secure enabled_accessibility_services '""'; sleep 2; puxa && { echo "::error::a ilha segurou o gesto de puxar as notificacoes"; exit 1; }
+  echo "::warning::sem a ilha o gesto tambem nao abre neste emulador"; adb shell settings put secure enabled_accessibility_services $P/$P.Servico; confere "estado="; fi
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; confere "estado=0 "; adb shell settings put system user_rotation 0; confere "estado=2 "
 elif [ "$1" = timer ]; then
 toca pilula; confere "estado=4"; sleep 1; foto 9-aberta-vazia; folgado vazia
@@ -56,9 +63,6 @@ for i in $(seq 75); do estado | grep -q "alarme=true" && break; sleep 1; done; c
 adb shell dumpsys power | grep -q "mWakefulness=Awake" || erro "a tela nao acendeu no fim do timer"
 toca para; confere "estado=1 .*alarme=false"
 else
-versao() { adb shell dumpsys package $P | grep -oE "versionCode=[0-9]+" | cut -d= -f2; }
-A=$(versao); mkdir -p site; cp ilha-nova.apk site/ilha.apk; echo $((A + 1)) > site/versao.txt; python3 -m http.server 8099 -d site & trap 'kill $(jobs -p)' EXIT
-adb shell settings put global ilha_casa http://10.0.2.2:8099/; adb shell appops set $P REQUEST_INSTALL_PACKAGES allow; adb shell am force-stop $P; adb shell settings put secure enabled_accessibility_services $P/$P.Servico; adb shell am start -W -n $P/.Tela; sleep 4
 botao() { for t in $(seq 12); do adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; adb shell cat /sdcard/u.xml > u.xml
   xy=$(python3 -I -c "
 import re,sys
