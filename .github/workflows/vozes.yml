@@ -18,6 +18,3 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
         with: { api-level: 34, target: google_apis, arch: x86_64, profile: pixel_4, script: 'bash ilha/vozes.sh' }
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: vozes, path: vozes }
