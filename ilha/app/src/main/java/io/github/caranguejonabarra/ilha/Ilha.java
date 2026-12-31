@@ -164,6 +164,8 @@ class Ilha extends FrameLayout {
             postOnAnimation(this);
         }
     };
+    /** Some na hora, sem animação: com a tela apagando, os quadros param e ela piscaria na tela de bloqueio. */
+    void some() { removeCallbacks(mola); w = alvoW; h = alvoH; vw = vh = 0; anda = false; assenta(); }
     private void assenta() {
         // de novo com a janela já à mostra: a área informada antes de ela aparecer pode se perder, e aí ela segura os toques de meia tela
         regiao();

@@ -67,7 +67,7 @@
         <TextView style="@style/Texto" android:text="Toque na ilha para abrir."/>
         <TextView style="@style/Texto" android:text="Deslize para cima, ou toque fora, para fechar."/>
         <TextView style="@style/Texto" android:text="Arraste para o lado para trocar entre música, timer e atalhos."/>
-        <TextView style="@style/Texto" android:text="Com o celular deitado ela se esconde."/>
+        <TextView style="@style/Texto" android:text="Com o celular deitado e na tela de bloqueio ela se esconde."/>
     </LinearLayout>
     </LinearLayout>
 </LinearLayout>

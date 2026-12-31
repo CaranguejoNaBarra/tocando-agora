@@ -1,6 +1,7 @@
 package io.github.caranguejonabarra.ilha;
 
 import android.accessibilityservice.AccessibilityService;
+import android.app.KeyguardManager;
 import android.content.*;
 import android.content.res.Configuration;
 import android.graphics.*;
@@ -34,7 +35,7 @@ public class Servico extends AccessibilityService {
     private MediaPlayer som;
     private PowerManager.WakeLock luz;
 
-    private final Runnable some = this::fecha, tiraAviso = () -> { aviso = false; atualiza(); }, cala = this::silencio;
+    private final Runnable some = this::fecha, tiraAviso = () -> { aviso = false; atualiza(); }, destrancou = this::atualiza, cala = this::silencio;
     private final Runnable passo = new Runnable() {
         @Override public void run() {
             if (tempo.venceu()) { acabou(); return; }
@@ -50,6 +51,7 @@ public class Servico extends AccessibilityService {
                 case Intent.ACTION_POWER_CONNECTED -> { if (opcoes(c).getBoolean("com_carga", true)) avisaCarga(); }
                 case Intent.ACTION_POWER_DISCONNECTED -> { h.removeCallbacks(tiraAviso); tiraAviso.run(); }
                 case Intent.ACTION_SCREEN_OFF -> { acesa = false; if (alarme) silencio(); aberta = false; atualiza(); }
+                case Intent.ACTION_USER_PRESENT -> atualiza();
                 case Intent.ACTION_SCREEN_ON -> { acesa = true; atualiza(); Atualiza.procura(c, false); }
             }
         }
@@ -74,7 +76,7 @@ public class Servico extends AccessibilityService {
         p.setTitle("Ilha");
         getSystemService(WindowManager.class).addView(ilha, p);
         IntentFilter f = new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
-        for (String a : new String[]{Intent.ACTION_POWER_CONNECTED, Intent.ACTION_POWER_DISCONNECTED, Intent.ACTION_SCREEN_OFF, Intent.ACTION_SCREEN_ON}) f.addAction(a);
+        for (String a : new String[]{Intent.ACTION_POWER_CONNECTED, Intent.ACTION_POWER_DISCONNECTED, Intent.ACTION_SCREEN_OFF, Intent.ACTION_SCREEN_ON, Intent.ACTION_USER_PRESENT}) f.addAction(a);
         registerReceiver(sistema, f);
         eu = this;
         mede();
@@ -129,9 +131,14 @@ public class Servico extends AccessibilityService {
         if (ilha == null) return;
         if (musica.capa != ultimaCapa) { ultimaCapa = musica.capa; ilha.capaNova(); }
         boolean toca = musica.tem() && opcoes(this).getBoolean("com_musica", true);
-        int e = (deitada && !alarme) || oculta ? Ilha.ESCONDIDA : aberta ? Ilha.ABERTA : aviso ? Ilha.AVISO : toca || tempo.tem() || crono.tem() ? Ilha.ATIVA
+        // fora da tela de bloqueio; só o timer que acabou aparece lá, senão não teria como parar o som
+        h.removeCallbacks(destrancou);
+        boolean trancada = !alarme && (!acesa || getSystemService(KeyguardManager.class).isKeyguardLocked());
+        if (trancada) { aberta = aviso = false; if (acesa) h.postDelayed(destrancou, 400); }
+        int e = trancada || (deitada && !alarme) || oculta ? Ilha.ESCONDIDA : aberta ? Ilha.ABERTA : aviso ? Ilha.AVISO : toca || tempo.tem() || crono.tem() ? Ilha.ATIVA
             : opcoes(this).getBoolean("parada", true) ? Ilha.PARADA : Ilha.ESCONDIDA;
         ilha.vai(e);
+        if (trancada) ilha.some();
         agenda();
     }
     /** Só redesenha enquanto há algo mexendo e a tela está acesa, para não gastar bateria. */

@@ -2,6 +2,7 @@
 # Liga a ilha no emulador e confere uma parte por vez, cada uma no seu emulador:
 #   musica   música, volume, carregamento, toque passando para o app de baixo (câmera no meio, tela do tamanho de um A06, letra grande)
 #   timer    timer até o fim, cronômetro, lanterna, print, bloqueio
+#   bloqueio some na tela de bloqueio, menos quando o timer acaba
 #   atualiza instala a versão velha e deixa o app se atualizar, sem perder as permissões
 P=io.github.caranguejonabarra.ilha; mkdir -p fotos
 foto() { adb exec-out screencap -p > fotos/$1.png # e uma versão pequena no log, para quem não consegue baixar o anexo
@@ -62,6 +63,15 @@ confere "estado=2 "; toca pilula; lado 850 250; toca bloquear; sleep 2; adb shel
 for i in $(seq 75); do estado | grep -q "alarme=true" && break; sleep 1; done; confere "estado=4 .*alarme=true"; sleep 1; foto 12-acabou $T; folgado acabou
 adb shell dumpsys power | grep -q "mWakefulness=Awake" || erro "a tela nao acendeu no fim do timer"
 toca para; confere "estado=1 .*alarme=false"
+elif [ "$1" = bloqueio ]; then
+# na tela de bloqueio ela some; só o fim do timer aparece lá
+L=160; lado() { adb shell input swipe $1 $L $2 $L 150; sleep 1; }; toca pilula; lado 250 850; confere "pagina=1"; toca m1; confere "estado=2 .*timer=5[0-9]"
+adb shell locksettings set-disabled false; adb shell locksettings set-pin 1234; adb shell input keyevent 223; sleep 3; adb shell input keyevent 224; sleep 2
+adb shell dumpsys window | grep -qE "mDreamingLockscreen=true|isKeyguardShowing=true|mShowingLockscreen=true|KeyguardShowing=true" || erro "o emulador nao mostrou a tela de bloqueio"
+confere "estado=0 "; foto 16-bloqueio $T; sleep 3; estado | grep -q "estado=0 " || erro "voltou na tela de bloqueio"
+for i in $(seq 75); do estado | grep -q "alarme=true" && break; sleep 1; done; confere "estado=4 .*alarme=true"; sleep 1; foto 17-acabou-bloqueado $T
+toca para; confere "estado=0 .*alarme=false"
+adb shell input keyevent 224; adb shell wm dismiss-keyguard; sleep 2; adb shell input text 1234; adb shell input keyevent 66; confere "estado=1 "; foto 18-desbloqueado $T
 else
 botao() { for t in $(seq 12); do adb shell uiautomator dump /sdcard/u.xml > /dev/null 2>&1; adb shell cat /sdcard/u.xml > u.xml
   xy=$(python3 -I -c "
