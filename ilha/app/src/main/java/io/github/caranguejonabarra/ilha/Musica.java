@@ -1,0 +1,154 @@
+package io.github.caranguejonabarra.ilha;
+
+import android.app.ActivityOptions;
+import android.app.PendingIntent;
+import android.content.*;
+import android.graphics.*;
+import android.media.MediaMetadata;
+import android.media.session.*;
+import android.os.*;
+import android.util.Log;
+import java.util.*;
+
+/** Acompanha o que está tocando em qualquer app que use os controles de mídia do Android. */
+class Musica {
+    private static final long GUARDA = 60000; // quanto tempo uma música pausada continua na ilha
+    private final Context c;
+    private final Runnable mudou;
+    private final Handler h = new Handler(Looper.getMainLooper());
+    private final MediaSessionManager m;
+    private final List<MediaController> todos = new ArrayList<>();
+    private MediaController atual;
+    private boolean ligada;
+    private long pausou;
+    private Bitmap origem;
+
+    String nome, artista;
+    Bitmap capa;
+    int cor = Color.WHITE;
+    long duracao;
+
+    Musica(Context c, Runnable mudou) { this.c = c; this.mudou = mudou; m = c.getSystemService(MediaSessionManager.class); }
+
+    private final MediaController.Callback ouve = new MediaController.Callback() {
+        @Override public void onPlaybackStateChanged(PlaybackState s) { escolhe(); }
+        @Override public void onMetadataChanged(MediaMetadata d) { escolhe(); }
+    };
+    private final MediaSessionManager.OnActiveSessionsChangedListener lista = this::troca;
+    private final Runnable venceu = this::escolhe;
+
+    void liga() {
+        if (ligada) return;
+        ComponentName o = new ComponentName(c, Ouvinte.class);
+        try {
+            m.addOnActiveSessionsChangedListener(lista, o, h);
+            ligada = true;
+            troca(m.getActiveSessions(o));
+        } catch (SecurityException e) { Log.i("Ilha", "ainda sem acesso à música"); }
+    }
+    void desliga() {
+        if (ligada) m.removeOnActiveSessionsChangedListener(lista);
+        ligada = false;
+        troca(null);
+    }
+
+    private void troca(List<MediaController> l) {
+        for (MediaController x : todos) x.unregisterCallback(ouve);
+        todos.clear();
+        if (l != null) todos.addAll(l);
+        for (MediaController x : todos) x.registerCallback(ouve, h);
+        escolhe();
+    }
+    private static boolean toca(MediaController x) {
+        PlaybackState s = x == null ? null : x.getPlaybackState();
+        return s != null && (s.getState() == PlaybackState.STATE_PLAYING || s.getState() == PlaybackState.STATE_BUFFERING);
+    }
+    private static String texto(MediaMetadata d, String... chaves) {
+        for (String k : chaves) { CharSequence t = d.getText(k); if (t != null && t.length() > 0) return t.toString(); }
+        return "";
+    }
+    private static boolean temNome(MediaController x) {
+        MediaMetadata d = x.getMetadata();
+        return d != null && !texto(d, MediaMetadata.METADATA_KEY_TITLE, MediaMetadata.METADATA_KEY_DISPLAY_TITLE).isEmpty();
+    }
+
+    /** Quem está tocando ganha; se ninguém toca, a última música fica mais um minuto. */
+    private void escolhe() {
+        h.removeCallbacks(venceu);
+        MediaController novo = null;
+        for (MediaController x : todos) if (toca(x) && temNome(x)) {
+            // se dois tocam juntos, fica no que já estava
+            if (novo == null || (atual != null && x.getSessionToken().equals(atual.getSessionToken()))) novo = x;
+        }
+        if (novo != null) pausou = 0;
+        else if (atual != null) {
+            for (MediaController x : todos) if (x.getSessionToken().equals(atual.getSessionToken()) && temNome(x)) novo = x;
+            if (pausou == 0) pausou = SystemClock.elapsedRealtime();
+            long resta = pausou + GUARDA - SystemClock.elapsedRealtime();
+            if (resta <= 0) novo = null; else h.postDelayed(venceu, resta);
+        }
+        atual = novo;
+        if (novo == null) { nome = artista = null; origem = capa = null; pausou = 0; }
+        else {
+            MediaMetadata d = novo.getMetadata();
+            nome = texto(d, MediaMetadata.METADATA_KEY_TITLE, MediaMetadata.METADATA_KEY_DISPLAY_TITLE);
+            artista = texto(d, MediaMetadata.METADATA_KEY_ARTIST, MediaMetadata.METADATA_KEY_ALBUM_ARTIST, MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE);
+            duracao = d.getLong(MediaMetadata.METADATA_KEY_DURATION);
+            Bitmap b = d.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
+            if (b == null) b = d.getBitmap(MediaMetadata.METADATA_KEY_ART);
+            if (b == null) b = d.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON);
+            if (b == null || origem == null || !b.sameAs(origem)) { origem = b; capa = quadrada(b); cor = cor(capa); }
+        }
+        mudou.run();
+    }
+
+    private static Bitmap quadrada(Bitmap b) {
+        if (b == null) return null;
+        if (b.getConfig() == Bitmap.Config.HARDWARE) b = b.copy(Bitmap.Config.ARGB_8888, false);
+        if (b == null) return null;
+        int l = Math.min(b.getWidth(), b.getHeight()), t = Math.min(l, 256);
+        Bitmap s = Bitmap.createBitmap(t, t, Bitmap.Config.ARGB_8888);
+        int x = (b.getWidth() - l) / 2, y = (b.getHeight() - l) / 2;
+        new Canvas(s).drawBitmap(b, new Rect(x, y, x + l, y + l), new Rect(0, 0, t, t), new Paint(Paint.FILTER_BITMAP_FLAG));
+        return s;
+    }
+    /** A cor mais viva da capa, clareada para aparecer no preto. */
+    private static int cor(Bitmap b) {
+        if (b == null) return Color.WHITE;
+        float[] v = new float[3], melhor = {0, 0, 1};
+        for (int y = 8; y < b.getHeight(); y += 16) for (int x = 8; x < b.getWidth(); x += 16) {
+            Color.colorToHSV(b.getPixel(x, y), v);
+            if (v[1] * v[2] > melhor[1]) { melhor[0] = v[0]; melhor[1] = v[1] * v[2]; }
+        }
+        return melhor[1] < .2f ? Color.WHITE : Color.HSVToColor(new float[]{melhor[0], Math.min(melhor[1], .65f), 1});
+    }
+
+    boolean tem() { return atual != null; }
+    boolean tocando() { return toca(atual); }
+    long posicao() {
+        PlaybackState s = atual == null ? null : atual.getPlaybackState();
+        if (s == null) return 0;
+        long p = s.getPosition();
+        if (s.getState() == PlaybackState.STATE_PLAYING && s.getLastPositionUpdateTime() > 0) p += (long) ((SystemClock.elapsedRealtime() - s.getLastPositionUpdateTime()) * s.getPlaybackSpeed());
+        return Math.max(0, duracao > 0 ? Math.min(p, duracao) : p);
+    }
+    void alterna() { if (atual != null) { if (tocando()) atual.getTransportControls().pause(); else atual.getTransportControls().play(); } }
+    void proxima() { if (atual != null) atual.getTransportControls().skipToNext(); }
+    void anterior() { if (atual != null) atual.getTransportControls().skipToPrevious(); }
+    void vai(long p) { if (atual != null) atual.getTransportControls().seekTo(p); }
+
+    void abre() {
+        if (atual == null) return;
+        PendingIntent p = atual.getSessionActivity();
+        try {
+            if (p != null) {
+                ActivityOptions o = ActivityOptions.makeBasic();
+                if (Build.VERSION.SDK_INT >= 34) o.setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
+                p.send(c, 0, null, null, null, null, o.toBundle());
+                return;
+            }
+            Intent i = c.getPackageManager().getLaunchIntentForPackage(atual.getPackageName());
+            if (i != null) c.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (PendingIntent.CanceledException | RuntimeException e) { Log.w("Ilha", "não abriu o player: " + e); }
+    }
+}

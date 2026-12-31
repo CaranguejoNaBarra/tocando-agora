@@ -1,0 +1,41 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+    android:paddingStart="18dp" android:paddingEnd="18dp" android:paddingBottom="16dp">
+    <LinearLayout android:id="@+id/musica" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+        <LinearLayout android:id="@+id/abre_player" android:layout_width="match_parent" android:layout_height="60dp" android:gravity="center_vertical">
+            <ImageView android:id="@+id/capa" android:layout_width="56dp" android:layout_height="56dp" android:background="@drawable/arredonda" android:clipToOutline="true" android:scaleType="centerCrop" android:importantForAccessibility="no"/>
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="14dp" android:orientation="vertical">
+                <TextView android:id="@+id/nome" android:layout_width="match_parent" android:layout_height="wrap_content" android:singleLine="true" android:ellipsize="end" android:textColor="#ffffff" android:textSize="17sp" android:fontFamily="sans-serif-medium"/>
+                <TextView android:id="@+id/artista" android:layout_width="match_parent" android:layout_height="wrap_content" android:singleLine="true" android:ellipsize="end" android:textColor="@color/cinza" android:textSize="15sp"/>
+            </LinearLayout>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/linha" android:layout_width="match_parent" android:layout_height="40dp" android:gravity="center_vertical">
+            <TextView android:id="@+id/passou" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="34dp" android:textColor="@color/cinza" android:textSize="13sp" android:fontFeatureSettings="tnum"/>
+            <SeekBar android:id="@+id/trilha" android:layout_width="0dp" android:layout_height="40dp" android:layout_weight="1" android:progressDrawable="@drawable/trilho" android:thumb="@drawable/dedo" android:splitTrack="false" android:background="@null" android:contentDescription="Posição da música"/>
+            <TextView android:id="@+id/total" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="34dp" android:gravity="end" android:textColor="@color/cinza" android:textSize="13sp" android:fontFeatureSettings="tnum"/>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginBottom="10dp" android:gravity="center">
+            <ImageButton android:id="@+id/anterior" style="@style/Icone" android:src="@drawable/anterior" android:contentDescription="Música anterior"/>
+            <ImageButton android:id="@+id/tocar" style="@style/Icone" android:layout_marginStart="28dp" android:layout_marginEnd="28dp" android:src="@drawable/pausar" android:contentDescription="Pausar"/>
+            <ImageButton android:id="@+id/proxima" style="@style/Icone" android:src="@drawable/proxima" android:contentDescription="Próxima música"/>
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/escolher" android:layout_width="match_parent" android:layout_height="48dp" android:gravity="center_vertical">
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="4dp" android:text="Timer" android:textColor="@color/cinza" android:textSize="15sp"/>
+        <TextView android:id="@+id/m1" style="@style/Minutos" android:text="1" android:contentDescription="Timer de 1 minuto"/>
+        <TextView android:id="@+id/m5" style="@style/Minutos" android:text="5" android:contentDescription="Timer de 5 minutos"/>
+        <TextView android:id="@+id/m10" style="@style/Minutos" android:text="10" android:contentDescription="Timer de 10 minutos"/>
+        <TextView android:id="@+id/m15" style="@style/Minutos" android:text="15" android:contentDescription="Timer de 15 minutos"/>
+        <TextView android:id="@+id/m30" style="@style/Minutos" android:text="30" android:contentDescription="Timer de 30 minutos"/>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:text="min" android:textColor="@color/cinza" android:textSize="15sp"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/correndo" android:layout_width="match_parent" android:layout_height="52dp" android:gravity="center_vertical">
+        <TextView android:id="@+id/falta" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:singleLine="true" android:textColor="@color/sol" android:textSize="32sp" android:fontFeatureSettings="tnum"/>
+        <TextView android:id="@+id/mais" style="@style/Minutos" android:layout_width="76dp" android:layout_weight="0" android:text="+1 min"/>
+        <ImageButton android:id="@+id/segura" style="@style/Icone" android:layout_marginStart="4dp" android:src="@drawable/pausar" android:contentDescription="Pausar o timer"/>
+        <ImageButton android:id="@+id/cancela" style="@style/Icone" android:src="@drawable/fechar" android:contentDescription="Cancelar o timer"/>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/acabou" android:layout_width="match_parent" android:layout_height="56dp" android:gravity="center_vertical">
+        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Acabou o tempo" android:textColor="#ffffff" android:textSize="20sp" android:fontFamily="sans-serif-medium"/>
+        <TextView android:id="@+id/para" style="@style/Acao" android:text="Parar"/>
+    </LinearLayout>
+</LinearLayout>

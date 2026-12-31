@@ -4,3 +4,5 @@ android/**/build
 baixa/.gradle
 baixa/**/build
 baixa/app/src/main/res/raw/
+ilha/.gradle
+ilha/**/build
