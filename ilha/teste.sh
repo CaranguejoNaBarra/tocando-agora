@@ -34,7 +34,17 @@ A=$(estado | grep -o 'timer=[0-9]*'); sleep 2; [ "$A" = "$(estado | grep -o 'tim
 toca cancela; confere "timer=-1"
 adb shell input tap 540 1700; confere "estado=2 " # tocar fora fecha
 # ao lado da pílula o toque tem de passar: puxar dali abre as notificações
-adb shell input swipe 120 10 120 1200 300; sleep 2; adb shell dumpsys window | grep -q "mCurrentFocus=.*NotificationShade" || erro "a janela da ilha segurou o toque"; foto 9-notificacoes; adb shell cmd statusbar collapse; sleep 1
+area() { adb shell dumpsys input | grep -E "name='?[^,]*Ilha'?[, ]" | grep -oE "(name|frame|touchableRegion|inputConfig)=[^,]*(,[0-9]+\]\[[0-9]+,[0-9]+\])?" | tr '\n' ' '; }
+puxa() { adb shell input swipe 120 ${1:-10} 120 1200 300; sleep 2; adb shell dumpsys window | grep "mCurrentFocus="; }
+echo "::notice::area de toque: $(area)"
+abriu() { puxa $1 | grep -q NotificationShade; }
+if ! abriu; then
+  X="com a ilha, de y=40: $(puxa 40)"; adb shell cmd statusbar collapse; sleep 1
+  adb shell settings put secure enabled_accessibility_services '""'; sleep 2; X="$X; sem a ilha: $(puxa)"
+  echo "::error::$X"; exit 1
+fi
+foto 9-notificacoes; adb shell cmd statusbar collapse; sleep 1
+adb shell input tap 540 760; sleep 2; adb shell dumpsys window | grep "mCurrentFocus=" | grep -qi search || echo "::warning::busca nao abriu: $(adb shell dumpsys window | grep mCurrentFocus=)"; foto 9b-busca
 # bloqueio e tela deitada
 adb shell input keyevent 26; sleep 2; adb shell input keyevent 224; sleep 2; foto 10-bloqueio scale=400:-1; adb shell wm dismiss-keyguard; sleep 1
 adb shell settings put system accelerometer_rotation 0; adb shell settings put system user_rotation 1; confere "estado=0 "; adb shell settings put system user_rotation 0; confere "estado=2 "
