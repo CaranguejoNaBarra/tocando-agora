@@ -43,6 +43,15 @@ final class Pagina {
         s.setAllowContentAccess(false);
         s.setTextZoom(100);
         web.addJavascriptInterface(new Ponte(), "Nativo");
+        // só com a marca do teste automático, que só se põe por cabo
+        if (Settings.Global.getInt(app.getContentResolver(), "tocando_teste", 0) == 1) WebView.setWebContentsDebuggingEnabled(true);
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> volta, FileChooserParams p) {
+                if (tela == null) return false;
+                tela.escolhe(volta);
+                return true;
+            }
+        });
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 if (r.getUrl().toString().startsWith(BASE)) return false;
@@ -134,6 +143,8 @@ final class Pagina {
         @JavascriptInterface public void procuraVersao() { Atualiza.procura(app); }
         @JavascriptInterface public void atualiza() { naTela(Atualiza::instala); }
         @JavascriptInterface public boolean podeInstalar() { return app.getPackageManager().canRequestPackageInstalls(); }
+        /** A página pode pedir um vídeo guardado no celular. */
+        @JavascriptInterface public boolean podeArquivo() { return true; }
         @JavascriptInterface public boolean bloqueado() { return modoBloqueio; }
         /** Liga ou desliga aparecer por cima da tela de bloqueio. */
         @JavascriptInterface public void noBloqueio(boolean v) {

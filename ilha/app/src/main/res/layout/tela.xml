@@ -1,0 +1,93 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@color/ceu" android:fitsSystemWindows="true">
+<!-- a margem deixa a pílula, que passa um pouco da barra de status, fora do que rola -->
+<ScrollView android:id="@+id/rola" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_marginTop="10dp" android:background="@color/areia" android:fillViewport="true">
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingBottom="32dp">
+    <!-- o título fica à esquerda e o desenho à direita, longe da ilha de verdade, que está no topo -->
+    <FrameLayout android:layout_width="match_parent" android:layout_height="210dp">
+        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:src="@drawable/praia" android:scaleType="centerCrop" android:importantForAccessibility="no"/>
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="22dp" android:layout_marginTop="44dp" android:text="Ilha" android:textColor="@color/tinta" android:textSize="46dp" android:fontFamily="sans-serif-black"/>
+    </FrameLayout>
+<LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingStart="16dp" android:paddingEnd="16dp">
+    <TextView android:id="@+id/situacao" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingStart="6dp" android:paddingEnd="6dp" android:textColor="@color/tinta" android:textSize="18sp"/>
+    <LinearLayout android:id="@+id/passo1" style="@style/Cartao" >
+        <TextView style="@style/Titulo" android:text="1. Fazer a ilha aparecer"/>
+        <TextView android:id="@+id/passo1_texto" style="@style/Texto" android:text="Em Acessibilidade, entre em Apps instalados, toque em Ilha e ligue. Ela não lê sua tela."/>
+        <Button android:id="@+id/liga_ilha" style="@style/Acao" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="14dp" android:text="Abrir Acessibilidade" android:textAllCaps="false" android:stateListAnimator="@null" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/passo2" style="@style/Cartao" >
+        <TextView style="@style/Titulo" android:text="2. Mostrar a música"/>
+        <TextView android:id="@+id/passo2_texto" style="@style/Texto" android:text="O Android só conta o que está tocando para quem tem acesso às notificações. Este acesso é só para a música: nenhuma notificação chega à Ilha por ele."/>
+        <Button android:id="@+id/liga_musica" style="@style/Acao" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="14dp" android:text="Permitir" android:textAllCaps="false" android:stateListAnimator="@null" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/preso" style="@style/Cartao" >
+        <TextView style="@style/Titulo" android:text="Apareceu “configuração restrita”?"/>
+        <TextView android:id="@+id/preso_texto" style="@style/Texto" android:text="Abra os dados do app, toque nos três pontinhos no canto e em Permitir configurações restritas. Os pontinhos só aparecem depois que o aviso já apareceu uma vez."/>
+        <Button android:id="@+id/libera" style="@style/Acao" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="14dp" android:text="Abrir dados do app" android:textAllCaps="false" android:stateListAnimator="@null" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/nova" style="@style/Cartao" >
+        <TextView style="@style/Titulo" android:text="Atualização"/>
+        <TextView android:id="@+id/nova_texto" style="@style/Texto" android:text=""/>
+        <Button android:id="@+id/atualizar" style="@style/Acao" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="14dp" android:text="Procurar versão nova" android:textAllCaps="false" android:stateListAnimator="@null" />
+    </LinearLayout>
+    <LinearLayout android:id="@+id/ajustes" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+    <LinearLayout style="@style/Cartao">
+        <TextView style="@style/Titulo" android:text="Mensagens na ilha"/>
+        <TextView android:id="@+id/recado_explica" style="@style/Texto"/>
+        <Switch android:id="@+id/com_mensagem" style="@style/Chave" android:text="Avisar quando chegar mensagem"/>
+        <Button android:id="@+id/liga_mensagem" style="@style/Acao" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="14dp" android:text="Permitir" android:textAllCaps="false" android:stateListAnimator="@null" />
+    </LinearLayout>
+    <LinearLayout style="@style/Cartao">
+        <TextView style="@style/Titulo" android:text="Claude responde na ilha"/>
+        <TextView android:id="@+id/claude_explica" style="@style/Texto"/>
+        <EditText android:id="@+id/chave" style="@style/Campo" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="14dp" android:hint="Cole a chave aqui" android:inputType="textPassword" android:singleLine="true" android:importantForAutofill="no" android:saveEnabled="false"/>
+        <Button android:id="@+id/salva_chave" style="@style/Acao" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="14dp" android:text="Salvar chave" android:textAllCaps="false" android:stateListAnimator="@null" />
+        <Button android:id="@+id/cria_chave" style="@style/Acao" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="10dp" android:text="Criar uma chave" android:textAllCaps="false" android:stateListAnimator="@null" />
+        <Switch android:id="@+id/com_voz" style="@style/Chave" android:text="Responder em voz alta"/>
+        <Button android:id="@+id/tira_chave" style="@style/Acao" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="10dp" android:text="Tirar a chave" android:textAllCaps="false" android:stateListAnimator="@null" />
+    </LinearLayout>
+    <LinearLayout style="@style/Cartao">
+        <TextView style="@style/Titulo" android:text="Tamanho e posição"/>
+        <TextView style="@style/Texto" android:text="Olhe para o topo da tela: ela muda na hora."/>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:gravity="center_vertical">
+            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Largura" android:textColor="@color/tinta" android:textSize="16sp"/>
+            <TextView android:id="@+id/largura_menos" style="@style/Passinho" android:text="−" android:contentDescription="Diminuir: Largura"/>
+            <TextView android:id="@+id/largura" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="44dp" android:gravity="center" android:textColor="@color/tinta" android:textSize="17sp" android:fontFamily="sans-serif-medium"/>
+            <TextView android:id="@+id/largura_mais" style="@style/Passinho" android:text="+" android:contentDescription="Aumentar: Largura"/>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:gravity="center_vertical">
+            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Altura" android:textColor="@color/tinta" android:textSize="16sp"/>
+            <TextView android:id="@+id/altura_menos" style="@style/Passinho" android:text="−" android:contentDescription="Diminuir: Altura"/>
+            <TextView android:id="@+id/altura" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="44dp" android:gravity="center" android:textColor="@color/tinta" android:textSize="17sp" android:fontFamily="sans-serif-medium"/>
+            <TextView android:id="@+id/altura_mais" style="@style/Passinho" android:text="+" android:contentDescription="Aumentar: Altura"/>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:gravity="center_vertical">
+            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Distância do topo" android:textColor="@color/tinta" android:textSize="16sp"/>
+            <TextView android:id="@+id/topo_menos" style="@style/Passinho" android:text="−" android:contentDescription="Diminuir: Distância do topo"/>
+            <TextView android:id="@+id/topo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minWidth="44dp" android:gravity="center" android:textColor="@color/tinta" android:textSize="17sp" android:fontFamily="sans-serif-medium"/>
+            <TextView android:id="@+id/topo_mais" style="@style/Passinho" android:text="+" android:contentDescription="Aumentar: Distância do topo"/>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+            <Button android:id="@+id/padrao" style="@style/Acao" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="14dp" android:text="Voltar ao original" android:textAllCaps="false" android:stateListAnimator="@null" />
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout style="@style/Cartao">
+        <TextView style="@style/Titulo" android:text="Quando ela aparece"/>
+        <Switch android:id="@+id/parada" style="@style/Chave" android:text="Sempre, mesmo sem nada acontecendo"/>
+        <Switch android:id="@+id/com_musica" style="@style/Chave" android:text="Quando toca música"/>
+        <Switch android:id="@+id/com_carga" style="@style/Chave" android:text="Quando liga o carregador"/>
+        <Switch android:id="@+id/com_bateria" style="@style/Chave" android:text="Quando a bateria chega em 20%, 80% e 100%"/>
+        <Button android:id="@+id/testa" style="@style/Acao" android:layout_height="wrap_content" android:minHeight="48dp" android:layout_marginTop="14dp" android:text="Ver o aviso do carregador" android:textAllCaps="false" android:stateListAnimator="@null" />
+    </LinearLayout>
+    <LinearLayout style="@style/Cartao">
+        <TextView style="@style/Titulo" android:text="Como usar"/>
+        <TextView style="@style/Texto" android:text="Toque na ilha para abrir."/>
+        <TextView style="@style/Texto" android:text="Deslize para cima, ou toque fora, para fechar."/>
+        <TextView style="@style/Texto" android:text="Arraste para o lado para trocar de página: música, timer, atalhos, perguntas, nota e mensagens."/>
+        <TextView style="@style/Texto" android:text="Em perguntas, toque no microfone e fale. Com a chave do Claude, ele responde ali mesmo e a ilha fecha sozinha; toque na resposta para continuar no app. Começando com “Google”, ela pesquisa. Quem ouve é o serviço de voz do seu celular."/>
+        <TextView style="@style/Texto" android:text="Com o celular deitado e na tela de bloqueio ela se esconde."/>
+    </LinearLayout>
+    </LinearLayout>
+</LinearLayout>
+</LinearLayout>
+</ScrollView>
+</FrameLayout>

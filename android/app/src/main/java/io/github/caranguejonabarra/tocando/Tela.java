@@ -6,6 +6,7 @@ import android.content.*;
 import android.net.Uri;
 import android.os.*;
 import android.view.*;
+import android.webkit.ValueCallback;
 import android.widget.Toast;
 
 /** Mostra a página do app, inclusive por cima da tela de bloqueio. */
@@ -71,7 +72,7 @@ public class Tela extends Activity {
         if (visiveis == 0) Pagina.acorda(!Pagina.acesa(this) && Vigia.ligado(this) && Vigia.temMusica(this));
         super.onStop();
     }
-    @Override protected void onDestroy() { espera.removeCallbacks(confere); unregisterReceiver(tela); Pagina.solta(this); super.onDestroy(); }
+    @Override protected void onDestroy() { entrega(null); espera.removeCallbacks(confere); unregisterReceiver(tela); Pagina.solta(this); super.onDestroy(); }
     @Override public void onWindowFocusChanged(boolean v) { super.onWindowFocusChanged(v); if (v) { barras(); Pagina.revela(); } }
 
     @Override public void onBackPressed() {
@@ -100,6 +101,22 @@ public class Tela extends Activity {
         getSystemService(KeyguardManager.class).requestDismissKeyguard(this, new KeyguardManager.KeyguardDismissCallback() {
             @Override public void onDismissSucceeded() { abre.run(); }
         });
+    }
+    private ValueCallback<Uri[]> arquivo; // quem espera o vídeo escolhido
+    private void entrega(Uri u) {
+        ValueCallback<Uri[]> a = arquivo;
+        arquivo = null;
+        if (a != null) a.onReceiveValue(u == null ? null : new Uri[]{u});
+    }
+    void escolhe(ValueCallback<Uri[]> volta) {
+        entrega(null);
+        arquivo = volta;
+        try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("video/*"), 7); }
+        catch (ActivityNotFoundException e) { entrega(null); }
+    }
+    @Override protected void onActivityResult(int q, int r, Intent d) {
+        super.onActivityResult(q, r, d);
+        if (q == 7) entrega(r == RESULT_OK && d != null ? d.getData() : null);
     }
     void mostraNoBloqueio() { setShowWhenLocked(Vigia.querBloqueio(this) && !espiando); }
     void espia() { if (Pagina.trancado(this)) { espiando = true; mostraNoBloqueio(); } }

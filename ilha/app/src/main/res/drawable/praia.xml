@@ -1,0 +1,12 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="360dp" android:height="210dp" android:viewportWidth="360" android:viewportHeight="210">
+    <path android:fillColor="@color/astro" android:pathData="M290,34a22,22 0,1 0,0.1 0z"/>
+    <path android:fillColor="#ffffff" android:pathData="M150,40a1.5,1.5 0,1 0,0.1 0zM186,22a1.5,1.5 0,1 0,0.1 0zM330,96a1.5,1.5 0,1 0,0.1 0zM128,84a1.5,1.5 0,1 0,0.1 0z"/>
+    <path android:strokeColor="#ffffff" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#000000" android:pathData="M224,128C231,108 229,90 217,70L223,67C236,88 238,108 233,128z"/>
+    <path android:strokeColor="#ffffff" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#000000" android:pathData="M220,68C206,48 186,48 174,66 190,60 206,62 220,68zM220,68C206,70 190,80 188,102 198,86 208,78 220,68zM220,68C218,46 228,32 248,32 236,42 228,54 220,68zM220,68C238,54 258,58 266,78 252,68 236,66 220,68zM220,68C236,70 248,84 246,104 238,88 230,78 220,68z"/>
+    <path android:strokeColor="#ffffff" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#000000" android:pathData="M190,126h72a17,17 0,0 1,0 34H190a17,17 0,0 1,0 -34z"/>
+    <path android:fillColor="#ffc629" android:pathData="M190,135a8,8 0,1 0,0.1 0z"/>
+    <path android:fillColor="#ffffff" android:pathData="M248,139h3v8h-3zM254,135h3v16h-3zM260,138h3v10h-3z"/>
+    <path android:strokeColor="#ffffff" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M0,150C28,140 56,140 84,150S130,158 158,150M294,150C318,140 340,142 360,150"/>
+    <path android:strokeColor="#77ffffff" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M0,172C40,162 80,162 120,172S200,182 240,172 320,162 360,172"/>
+    <path android:strokeColor="#38ffffff" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M0,192C45,184 90,184 135,192S225,200 270,192 330,186 360,192"/>
+</vector>

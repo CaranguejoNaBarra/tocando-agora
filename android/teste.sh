@@ -3,6 +3,10 @@
 set -x
 P=io.github.caranguejonabarra.tocando; mkdir -p fotos
 adb install -r tocando-agora.apk || exit 1
+# avisos de "nao esta respondendo" ficam escondidos para nao taparem a tela, mas se o travado for o nosso app o teste reprova
+adb shell settings put global hide_error_dialogs 1
+travou() { c=$?; A=$(adb shell dumpsys dropbox --print data_app_anr | tr -d '\r'); if echo "$A" | grep -q "Process: $P"; then echo "$A" | grep -A400 "Process: $P" | grep -E "^(Subject|CPU usage|Load)|TOTAL|\"main\"|^  at " | head -30 | tr '\n' '~' | sed 's/^/::error::o app travou: /'; echo; c=1; fi; exit $c; }
+trap travou EXIT
 adb shell appops set $P SYSTEM_ALERT_WINDOW allow
 adb shell cmd deviceidle whitelist +$P
 adb logcat -c; adb shell am start -W -n $P/.Tela
@@ -42,8 +46,10 @@ adb shell dumpsys window | grep -q "mKeyguardOccluded=false" || { echo "::error:
 adb shell input keyevent 26; sleep 5; adb shell input keyevent 224; sleep 3; adb exec-out screencap -p > fotos/7-voltou.png
 adb shell dumpsys window | grep -q "mKeyguardOccluded=true" || { echo "::error::a musica nao voltou depois de ver o bloqueio normal"; exit 1; }
 echo "::notice::puxar para baixo mostra o bloqueio normal e a musica volta depois"
-adb shell "screenrecord --time-limit 14 --size 540x1200 /sdcard/d.mp4" & sleep 3
-adb shell input swipe 540 1800 540 900 200; sleep 3; adb exec-out screencap -p > fotos/7b-senha.png
+adb shell "screenrecord --time-limit 18 --size 540x1200 /sdcard/d.mp4" & sleep 3
+sobe() { adb shell input swipe 540 1800 540 900 300; sleep 3; }; sobe
+adb shell dumpsys window | grep mCurrentFocus | grep -q Bloqueio && { echo "::warning::o primeiro deslize nao abriu a senha; tentando mais uma vez"; sobe; }
+adb exec-out screencap -p > fotos/7b-senha.png
 echo "::notice::com a senha na tela: $(adb shell dumpsys window | grep -E 'mCurrentFocus|mKeyguardOccluded=' | tr -s ' ' | tr '\n' '~')"
 adb shell input text 1234; adb shell input keyevent 66; wait; adb pull /sdcard/d.mp4 fotos/puxando.mp4; adb shell dumpsys window | grep mFocusedApp > fotos/depois.txt; echo "::notice::ao desbloquear: $(cat fotos/depois.txt)"
 grep -q "com.android.settings" fotos/depois.txt || { echo "::error::nao voltou para o app de antes"; exit 1; }
